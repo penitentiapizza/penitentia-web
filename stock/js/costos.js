@@ -595,6 +595,15 @@
     }
     return out;
   }
+  function agregarRenglon({ receta }) {
+    const h = hojaModelo("Recetas");
+    const b = bloquesRecetas(h).find(x => x.nombre === receta);
+    if (!b) throw new Error("No encontré la receta " + receta + ".");
+    const fila = b.hasta < b.desde ? b.desde : b.hasta;
+    insertarFila(h, fila);
+    vaciar(h, fila, 0, 11);
+    return { hoja: h.nombre, fila, aviso: `Renglón agregado a ${receta}. Ya podés usar Agregar ingrediente.` };
+  }
   function agregarIngrediente({ receta, insumo, cantidad, merma }) {
     const h = hojaModelo("Recetas");
     const b = bloquesRecetas(h).find(x => x.nombre === receta);
@@ -602,7 +611,7 @@
     if (b.molde === null) throw new Error("Esa receta no tiene un renglón de ingrediente para copiar.");
     for (const r of b.usados) if (igual(texto(h, r, 0), insumo.nombre)) throw new Error(`«${insumo.nombre}» ya está en ${receta}.`);
     let fila = b.libres[0], molde = b.molde;
-    if (fila === undefined) { fila = b.hasta; insertarFila(h, fila); if (molde >= fila) molde++; }
+    if (fila === undefined) { fila = b.hasta < b.desde ? b.desde : b.hasta; insertarFila(h, fila); if (molde >= fila) molde++; }
     copiarFila(h, molde, fila, { 0: insumo.nombre, 1: insumo.unidad, 3: cantidad, 4: merma }, 0, 11);
     return { hoja: h.nombre, fila, aviso: `${insumo.nombre} agregado a ${receta}. Costos y precios recalculados.` };
   }
@@ -964,6 +973,9 @@
         return campo("Receta", `<select name="receta" data-recarga>${opciones(recetas)}</select>`) +
           campo("Ingrediente", `<select name="fila">${opciones(ingredientesDe(recetas[0]), i => i.fila, i => i.nombre + (i.base ? " (base)" : ""))}</select>`);
       }, f => quitarIngrediente({ receta: f.receta.value, fila: +f.fila.value })],
+      renglon: ["Agregar renglón", () => campo("Receta", `<select name="receta">${opciones(bloquesRecetas(hojaModelo("Recetas")).map(b => b.nombre))}</select>`) +
+        `<p class="agregar__nota">Inserta un renglón vacío dentro de la receta elegida antes del total, manteniendo la fórmula de suma.</p>`,
+        f => agregarRenglon({ receta: f.receta.value })],
       nueva: ["Nueva receta", () => campo("Nombre", `<input name="nombre" maxlength="50" placeholder="Ej. Cuatro quesos">`) +
         campo("Copiar de", `<select name="copiarDe">${opciones(bloquesRecetas(hojaModelo("Recetas")).map(b => b.nombre))}</select>`) +
         `<p class="agregar__nota">Se copia la receta elegida con sus ingredientes; después cambiás cantidades, agregás o quitás. Aparece sola en Precios y Rentabilidad y en el Tablero.</p>`,
