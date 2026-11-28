@@ -539,6 +539,14 @@ main { padding: clamp(28px, 4vw, 52px) 0 140px; }
 .ventas__total { margin-bottom: 22px; font-size: 16px; }
 .ventas__total b { font-size: 20px; }
 .ventas__total:empty { display: none; }
+.ventas__mensual { margin-bottom: 28px; }
+.ventas__mensual-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.ventas__mensual-cab h3 { margin: 0; }
+.ventas__mensual-nota { font-size: 13px; }
+.tabla-caja--mensual { overflow-x: auto; }
+.tabla--mensual tfoot td { border-top: 2px solid var(--azul); font-weight: 700; }
+.tabla--mensual tr.elegida td { background: var(--azul-08); }
+.ventas__queda-neg { color: #b42318; }
 .ventas__cortes { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 40px; margin-bottom: 30px; }
 .tabla--corte td { padding: 8px 10px; }
 .tabla--corte td:first-child { padding-left: 0; }
@@ -560,10 +568,12 @@ main { padding: clamp(28px, 4vw, 52px) 0 140px; }
 
 /* Tablas que siguen siendo tablas en el celular (el resto pasa a lista) */
 @media (max-width: 760px) {
-  .tabla.tabla--freezer, .tabla.tabla--corte { display: table; }
-  .tabla--freezer thead { display: table-header-group; }
-  .tabla--freezer tbody, .tabla--corte tbody { display: table-row-group; }
-  .tabla--freezer tfoot { display: table-footer-group; }
+  .tabla.tabla--freezer, .tabla.tabla--corte, .tabla.tabla--mensual { display: table; }
+  .tabla--freezer thead, .tabla--mensual thead { display: table-header-group; }
+  .tabla--freezer tbody, .tabla--corte tbody, .tabla--mensual tbody { display: table-row-group; }
+  .tabla--freezer tfoot, .tabla--mensual tfoot { display: table-footer-group; }
+  .tabla--mensual th, .tabla--mensual td { display: table-cell; padding: 8px 10px !important; white-space: nowrap; }
+  .tabla--mensual tfoot td { border-top: 2px solid var(--azul); }
   .tabla--freezer tr, .tabla--corte tr { display: table-row; padding: 0; }
   .tabla--freezer td, .tabla--freezer th { display: table-cell; padding: 11px 10px !important; border-top: 1px solid var(--azul-12); }
   .tabla--freezer th { border-top: 0; font-size: 11px; }
