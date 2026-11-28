@@ -99,9 +99,10 @@
   /* Abre la vista previa con las etiquetas; en la compu además abre la impresión sola */
   window.imprimirEtiquetas = async function (pizzas) {
     volverA = document.activeElement;
-    const porId = Object.fromEntries(window.VARIEDADES.map(v => [v.id, v]));
+    const porId = { ...Object.fromEntries(window.VARIEDADES.map(v => [v.id, v])), ...(window.STOCK?.porId || {}) };
+    const respaldo = id => ({ nombre: id, horno: "7 a 10", ingredientes: "", alergenos: "ALÉRGENOS: CONTIENE TRIGO (GLUTEN) Y LECHE." });
     caja.style.setProperty("--escala", 1);
-    caja.innerHTML = pizzas.map(p => html(p, porId[p.variedad])).join("");
+    caja.innerHTML = pizzas.map(p => html(p, porId[p.variedad] || respaldo(p.variedad))).join("");
     document.getElementById("t-previa").textContent = pizzas.length === 1 ? "1 etiqueta" : `${pizzas.length} etiquetas`;
     document.getElementById("previa-nota").hidden = !navigator.standalone;
     previa.hidden = false;

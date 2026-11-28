@@ -11,7 +11,8 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const D = window.DATOS;
   const VAR = window.VARIEDADES;
-  const porId = Object.fromEntries(VAR.map(v => [v.id, v]));
+  const VAR_BASE = VAR.map(v => ({ ...v }));
+  const porId = Object.fromEntries(VAR_BASE.map(v => [v.id, v]));
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const pesos = n => "$ " + Number(n).toLocaleString("es-AR");
 
@@ -198,7 +199,7 @@
     return pizzas
       .filter(p => !filtro.estado || p.estado === filtro.estado)
       .filter(p => !filtro.variedad || p.variedad === filtro.variedad)
-      .filter(p => !t || p.codigo.includes(t) || fechaAR(p.fecha_lote).includes(t) || porId[p.variedad].nombre.toUpperCase().includes(t))
+      .filter(p => !t || p.codigo.includes(t) || fechaAR(p.fecha_lote).includes(t) || (porId[p.variedad]?.nombre ?? p.variedad).toUpperCase().includes(t))
       .sort((a, b) => filtro.estado === "stock"
         ? a.vencimiento.localeCompare(b.vencimiento) || a.codigo.localeCompare(b.codigo, "es", { numeric: true })
         : b.creada_el.localeCompare(a.creada_el) || b.numero - a.numero);
@@ -410,7 +411,13 @@
     elegidas.clear();
     pintarTabla();
   }));
-  $("#filtro-variedad").innerHTML += VAR.map(v => `<option value="${v.id}">${esc(v.nombre)}</option>`).join("");
+  function pintarFiltroVariedades() {
+    const sel = $("#filtro-variedad");
+    const actual = sel.value;
+    sel.innerHTML = '<option value="">Todas las variedades</option>' + VAR.map(v => `<option value="${v.id}">${esc(v.nombre)}</option>`).join("");
+    if ([...sel.options].some(o => o.value === actual)) sel.value = actual;
+  }
+  pintarFiltroVariedades();
   $("#filtro-variedad").addEventListener("change", e => { filtro.variedad = e.target.value; pintarResumen(); pintarTabla(); });
   $("#resumen").addEventListener("click", e => {
     const b = e.target.closest("[data-variedad]");
@@ -495,6 +502,106 @@
     faltan: () => [...columnasFaltantes],   // columnas nuevas que la base todavía no tiene (falta su SQL)
   };
 
+  /* ---------- Sincronizar variedades con Costos → Recetas ---------- */
+  const claveTxt = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  const slugTxt = s => claveTxt(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "pizza";
+  const verFoto = f => (!f ? "" : /^(https?:|data:|\.\.\/|\/)/.test(f) ? f : "../" + f);
+  const ALERGENOS_DEF = VAR_BASE[0]?.alergenos || "ALÉRGENOS: CONTIENE TRIGO (GLUTEN) Y LECHE.";
+  const HORNO_DEF = VAR_BASE[0]?.horno || "7 a 10";
+  const CONECTORES = new Set(["DE", "DEL", "CON", "Y", "E", "A", "AL", "LA", "EL", "LOS", "LAS", "EN"]);
+
+  function codigoUnico(nombre, usados) {
+    const limpio = claveTxt(nombre).toUpperCase().replace(/[^A-Z0-9\s]/g, " ");
+    const todas = limpio.split(/\s+/).filter(Boolean);
+    const pal = todas.filter(w => !CONECTORES.has(w));
+    const lista = pal.length ? pal : todas;
+    const letras = lista.join("");
+    const cands = [];
+    if (lista.length >= 2) {
+      cands.push(lista[0][0] + lista[1][0]);
+      if (lista[1].length > 1) cands.push(lista[0][0] + lista[1][1]);
+      if (lista[0].length > 1) cands.push(lista[0][1] + lista[1][0]);
+    }
+    if (letras.length >= 2) {
+      cands.push(letras.slice(0, 2));
+      for (let i = 2; i < letras.length; i++) cands.push(letras[0] + letras[i]);
+    }
+    const base1 = letras[0] || "P";
+    for (let i = 2; i <= 9; i++) cands.push(base1 + i);
+    for (const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZ") cands.push(base1 + ch);
+    for (const c of cands) {
+      if (c.length === 2 && !usados.has(c)) { usados.add(c); return c; }
+    }
+    let n = 1;
+    while (usados.has("P" + n)) n++;
+    usados.add("P" + n);
+    return "P" + n;
+  }
+
+  let syncEnCurso = false, syncPendiente = false;
+  async function sincronizarVariedades() {
+    if ($("#sistema").hidden || !window.COSTOS?.recetas) return;
+    if (syncEnCurso) { syncPendiente = true; return; }
+    syncEnCurso = true;
+    try {
+      const [recetas, catalogo] = await Promise.all([
+        window.COSTOS.recetas().catch(() => []),
+        D.catalogo.listar().catch(() => []),
+      ]);
+      if (!recetas.length) return;
+
+      const usadosCod = new Set(VAR_BASE.map(v => v.codigo));
+      const usadosId = new Set();
+      const nuevas = [];
+
+      for (const r of recetas) {
+        const nom = String(r.nombre ?? "").trim();
+        if (!nom) continue;
+        const cNom = claveTxt(nom);
+        const sNom = slugTxt(nom);
+        const base = VAR_BASE.find(v => claveTxt(v.nombre) === cNom || v.id === sNom || v.web === sNom);
+        const cat = catalogo.find(x => claveTxt(x.receta) === cNom)
+          || catalogo.find(x => claveTxt(x.nombre) === cNom || x.id === sNom);
+
+        let item;
+        if (base) {
+          item = { ...base };
+          if (!item.foto && cat?.foto) item.foto = verFoto(cat.foto);
+          usadosId.add(item.id);
+        } else {
+          let id = sNom, n = 2;
+          while (usadosId.has(id)) id = `${sNom}-${n++}`;
+          usadosId.add(id);
+          const ingLista = Array.isArray(r.ingredientes) ? r.ingredientes.filter(Boolean) : [];
+          item = {
+            id,
+            codigo: codigoUnico(nom, usadosCod),
+            nombre: nom,
+            peso: "",
+            web: cat?.id || id,
+            propuesta: (cat?.descripcion || "").trim() || ingLista.join(", "),
+            ingredientes: ingLista.length ? ingLista.join(", ") + "." : (cat?.descripcion || "").trim(),
+            foto: verFoto(cat?.foto || ""),
+            alergenos: ALERGENOS_DEF,
+            horno: HORNO_DEF,
+          };
+        }
+        porId[item.id] = item;
+        nuevas.push(item);
+      }
+
+      if (!nuevas.length) return;
+      VAR.splice(0, VAR.length, ...nuevas);
+      pintarVariedades();
+      pintarFiltroVariedades();
+      refrescar();
+    } finally {
+      syncEnCurso = false;
+      if (syncPendiente) { syncPendiente = false; sincronizarVariedades(); }
+    }
+  }
+  document.addEventListener("stock:costos", () => sincronizarVariedades());
+
   async function abrirSistema(sesion) {
     $("#ingreso").hidden = true;
     $("#sistema").hidden = false;
@@ -502,6 +609,7 @@
     $("#chip-prueba").hidden = D.modo !== "prueba";
     try { [pizzas, eliminados] = await Promise.all([D.listar(), D.codigosEliminados()]); } catch (e) { avisar("No se pudieron leer las pizzas: " + e.message); }
     refrescar();
+    sincronizarVariedades();
     document.dispatchEvent(new Event("stock:sesion"));
     let vista = "inicio";
     try { vista = sessionStorage.getItem("penitentia.vista") || vista; } catch { /* nada */ }

@@ -419,6 +419,16 @@
       }
       return out;
     },
+    async recetas() {
+      await abrir();
+      if (!modelo) return [];
+      const h = hojaModelo("Recetas");
+      if (!h) return [];
+      return bloquesRecetas(h).map(b => ({
+        nombre: b.nombre,
+        ingredientes: b.usados.map(r => String(texto(h, r, 0) ?? "").trim()).filter(Boolean),
+      }));
+    },
   };
   document.dispatchEvent(new CustomEvent("stock:costos"));
   window.addEventListener("beforeunload", e => { if ($("#costos-estado").dataset.tipo === "guardando") { e.preventDefault(); e.returnValue = ""; } });

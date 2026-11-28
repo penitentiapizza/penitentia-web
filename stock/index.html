@@ -295,6 +295,22 @@
 
           <p class="ventas__total" id="ventas-total" aria-live="polite"></p>
 
+          <section class="bloque ventas__mensual" aria-labelledby="t-por-mes">
+            <div class="ventas__mensual-cab">
+              <h3 id="t-por-mes">Resumen por mes</h3>
+              <span class="tenue ventas__mensual-nota" id="ventas-mensual-nota"></span>
+            </div>
+            <div class="tabla-caja tabla-caja--mensual">
+              <table class="tabla tabla--mensual">
+                <thead>
+                  <tr><th>Mes</th><th class="num">Pizzas</th><th class="num">Facturado</th><th class="num">Ingredientes</th><th class="num">Queda</th></tr>
+                </thead>
+                <tbody id="ventas-mensual"></tbody>
+                <tfoot id="ventas-mensual-total"></tfoot>
+              </table>
+            </div>
+          </section>
+
           <div class="ventas__cortes">
             <section class="bloque" aria-labelledby="t-por-variedad">
               <h3 id="t-por-variedad">Por variedad</h3>
