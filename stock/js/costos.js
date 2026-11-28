@@ -369,6 +369,7 @@
       const { actualizado_el, ...datos } = modelo;
       await D.costos.guardar(datos);
       estado("Guardado", "ok");
+      document.dispatchEvent(new CustomEvent("stock:costos"));
     } catch (e) {
       estado("Sin guardar", "error");
       avisar("No se guardó: " + e.message, { texto: "Reintentar", fn: guardarYa });
@@ -406,7 +407,20 @@
       if (!modelo) throw new Error("Primero cargá el Excel de costos en Costos.");
       await publicarPrecios(true);
     },
+    async costosPorReceta() {
+      await abrir();
+      if (!modelo) return {};
+      const h = hojaModelo("Recetas");
+      if (!h) return {};
+      const out = {};
+      for (const b of bloquesRecetas(h)) {
+        const c = valor("Recetas", b.total, 5);
+        if (typeof c === "number" && !Number.isNaN(c) && c >= 0) out[b.nombre] = c;
+      }
+      return out;
+    },
   };
+  document.dispatchEvent(new CustomEvent("stock:costos"));
   window.addEventListener("beforeunload", e => { if ($("#costos-estado").dataset.tipo === "guardando") { e.preventDefault(); e.returnValue = ""; } });
 
   /* =========================================================
