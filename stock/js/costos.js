@@ -424,10 +424,39 @@
       if (!modelo) return [];
       const h = hojaModelo("Recetas");
       if (!h) return [];
-      return bloquesRecetas(h).map(b => ({
-        nombre: b.nombre,
-        ingredientes: b.usados.map(r => String(texto(h, r, 0) ?? "").trim()).filter(Boolean),
-      }));
+      const norm = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+      const SEC_NO_COM = /empaque|packaging|envase|descartable|limpieza|higiene|papeler|etiqueta|no comestible|logistica|equipamiento/;
+      const ITEM_NO_COM = /\b(caja|cajas|bolsa|bolsas|bolsita|bolsitas|bolson|etiqueta|etiquetas|sticker|stiker|calco|faja|precinto|sello|film|polipropileno|polietileno|separador|separadores|bandeja|bandejas|carton|papel|servilleta|servilletas|cinta|empaque|packaging|envase|envases|descartable|descartables|tapa|tapas|pote|potes|vaso|vasos|guante|guantes|detergente|lavandina|esponja|trapo|trapos)\b/;
+      const noComPorSeccion = new Set(
+        insumosExistentes()
+          .filter(i => SEC_NO_COM.test(norm(i.seccion)))
+          .map(i => norm(i.nombre))
+      );
+      const esNoComestible = nombre => {
+        const n = norm(nombre);
+        return !n || noComPorSeccion.has(n) || ITEM_NO_COM.test(n);
+      };
+      const expandir = lista => {
+        const vistos = new Set(), out = [];
+        for (const item of lista) {
+          const partes = /\bbollo\s+de\s+masa\b/.test(norm(item))
+            ? ["Harina 000", "Sal", "Levadura"]
+            : [item];
+          for (const p of partes) {
+            const k = norm(p);
+            if (k && !vistos.has(k)) { vistos.add(k); out.push(p); }
+          }
+        }
+        return out;
+      };
+      return bloquesRecetas(h).map(b => {
+        const todos = b.usados.map(r => String(texto(h, r, 0) ?? "").trim()).filter(Boolean);
+        return {
+          nombre: b.nombre,
+          ingredientes: expandir(todos.filter(n => !esNoComestible(n))),
+          noComestibles: todos.filter(esNoComestible),
+        };
+      });
     },
   };
   document.dispatchEvent(new CustomEvent("stock:costos"));
