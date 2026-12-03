@@ -36,6 +36,17 @@
     <li><img src="${A}reloj.png" alt="">Cocinar completamente antes de consumir. El tiempo depende del horno y del producto. Tiempo estimado: ${esc(v.horno)} minutos.</li>
   </ul>
 
+  <aside class="etq__punto">
+    <span class="etq__punto-tag">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c1.5 3 4.5 4.8 4.5 9.2a4.5 4.5 0 1 1-9 0c0-2 .8-3.6 2-5 .2 1.5 1 2.2 1.8 2.5-.3-2.5.4-4.7.7-6.7z"/><path d="M5 20h14"/></svg>
+      <span>Punto<br>ideal</span>
+    </span>
+    <div class="etq__punto-cuerpo">
+      <strong>Consumir preferentemente crocante y no blanda</strong>
+      <span>Dejala en el horno hasta que la base esté firme y el borde bien dorado.</span>
+    </div>
+  </aside>
+
   <h2 class="etq__titulo">Ingredientes</h2>
   <p class="etq__ingredientes">${esc(v.ingredientes)}</p>
   <p class="etq__alergenos">${esc(v.alergenos)}</p>
@@ -59,19 +70,19 @@
     while (el.scrollWidth > el.clientWidth && t > minimo) { t -= .02; el.style.fontSize = t + "em"; }
   }
 
-  /* Agranda todo (--k) hasta que la etiqueta llene la hoja de 150 mm sin pasarse */
+  /* Agranda o ajusta todo (--k) hasta que la etiqueta llene la hoja de 150 mm sin pasarse */
   const ALTO = 150 * 96 / 25.4;
   function llenar(etq) {
-    let bajo = 1, alto = 1.6;
+    let bajo = .78, alto = 1.6;
     etq.classList.add("midiendo");
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 12; i++) {
       const k = (bajo + alto) / 2;
       etq.style.setProperty("--k", k);
       if (etq.offsetHeight <= ALTO - 1) bajo = k; else alto = k;
     }
     etq.style.setProperty("--k", bajo.toFixed(3));
-    /* Lo que sobra (los renglones crecen de a saltos) se reparte entre los 5 espacios entre bloques */
-    etq.style.setProperty("--extra", Math.max(0, (ALTO - 1 - etq.offsetHeight) / 5).toFixed(2) + "px");
+    /* Lo que sobra (los renglones crecen de a saltos) se reparte entre los 6 espacios entre bloques */
+    etq.style.setProperty("--extra", Math.max(0, (ALTO - 1 - etq.offsetHeight) / 6).toFixed(2) + "px");
     etq.classList.remove("midiendo");
   }
 

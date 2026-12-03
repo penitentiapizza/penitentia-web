@@ -73,6 +73,7 @@ button, input, textarea { font: inherit; color: inherit; }
 
 .saltar { position: absolute; left: -9999px; top: 8px; z-index: 100; background: var(--blanco); color: var(--azul); padding: 10px 16px; font-weight: 700; }
 .saltar:focus { left: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* ---------- Botones (píldora, una sola decisión) ---------- */
 .btn {
@@ -116,12 +117,13 @@ button, input, textarea { font: inherit; color: inherit; }
 .barra__fantasma { position: absolute; top: 0; left: 0; width: max-content; visibility: hidden; pointer-events: none; transition: none; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .barra__in { background: var(--azul); } }
 @media (prefers-reduced-transparency: reduce) { .barra__in { background: var(--azul); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+.barra__logo { flex: none; }
 .barra__logo img { height: 48px; width: auto; transition: height var(--t-barra) var(--ease-barra); }
 .barra__in.compacta .barra__logo img, .barra__fantasma .barra__logo img { height: 38px; }
-.barra__nav { display: flex; gap: 30px; margin-left: auto; }
+.barra__nav { display: flex; gap: 30px; margin-left: auto; flex: none; }
 .barra__nav a {
   position: relative; text-decoration: none; font-weight: 700; font-size: 15px; color: var(--blanco-80);
-  padding: 8px 0; transition: color var(--t-hover) ease;
+  padding: 8px 0; white-space: nowrap; transition: color var(--t-hover) ease;
 }
 .barra__nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 2px; background: var(--blanco); transform: scaleX(0); transform-origin: left; transition: transform var(--t-ui) var(--ease-out); }
 .barra__nav a:hover { color: var(--blanco); }
@@ -156,9 +158,9 @@ button, input, textarea { font: inherit; color: inherit; }
 @media (min-width: 901px) { .menu-movil { display: none !important; } }
 
 .btn-carrito {
-  display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px 0 16px;
+  flex: none; display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px 0 16px;
   border-radius: 999px; border: 0; background: var(--azul-medio); color: var(--blanco);
-  font-weight: 700; font-size: 15px; cursor: pointer;
+  font-weight: 700; font-size: 15px; white-space: nowrap; cursor: pointer;
   transition: background-color var(--t-hover) ease, transform var(--t-press) var(--ease-out);
 }
 @media (hover: hover) { .btn-carrito:hover { background: #34507A; } }
@@ -183,7 +185,7 @@ button, input, textarea { font: inherit; color: inherit; }
 }
 .portada__firma { display: flex; flex-direction: column; align-items: flex-start; width: min(600px, 100%); }
 .portada__firma img { width: 100%; height: auto; margin-left: -2%; }
-.portada__firma span { width: 100%; text-align: center; margin-top: 4px; font-weight: 700; font-size: clamp(26px, 3vw, 40px); letter-spacing: .08em; line-height: 1; }
+.portada__firma span:not(.sr-only) { width: 100%; text-align: center; margin-top: 4px; font-weight: 700; font-size: clamp(26px, 3vw, 40px); letter-spacing: .08em; line-height: 1; }
 .portada__frase { margin-top: clamp(32px, 4vw, 48px); font-size: var(--t-titulo); font-weight: 700; line-height: 1.2; max-width: 20ch; text-wrap: balance; }
 .portada__bajada { margin-top: 14px; max-width: 44ch; color: var(--blanco-80); }
 .portada__acciones { margin-top: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
@@ -196,7 +198,7 @@ button, input, textarea { font: inherit; color: inherit; }
 
 /* ---------- Títulos de sección ---------- */
 .seccion-titulo { max-width: 680px; margin-bottom: clamp(40px, 5vw, 64px); }
-.frase { height: clamp(64px, 8.4vw, 112px); width: auto; max-width: 100%; }
+.frase { height: auto; max-height: clamp(52px, 8.4vw, 112px); width: auto; max-width: 100%; }
 .reparto {
   margin-top: 18px; display: inline-flex; align-items: center; gap: 12px;
   background: var(--azul); color: var(--blanco); border-radius: 999px; padding: 12px 22px 12px 18px;
@@ -247,7 +249,7 @@ button, input, textarea { font: inherit; color: inherit; }
 /* Selector de cantidad: relleno, sin contorno */
 .cantidad { display: inline-flex; align-items: center; height: 46px; border-radius: 999px; background: var(--blanco); }
 .cantidad button {
-  width: 42px; height: 100%; border: 0; border-radius: 999px; background: transparent; color: var(--azul); cursor: pointer;
+  width: 44px; height: 100%; border: 0; border-radius: 999px; background: transparent; color: var(--azul); cursor: pointer;
   font-size: 20px; font-weight: 700; line-height: 1; display: grid; place-items: center;
   transition: background-color var(--t-hover) ease, transform var(--t-press) var(--ease-out);
 }
@@ -309,19 +311,19 @@ button, input, textarea { font: inherit; color: inherit; }
 .pie__logo { width: min(820px, 100%); height: auto; margin: 0 auto; }
 .pie__datos { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: var(--t-chico); color: var(--blanco-60); padding-top: 24px; }
 /* Enlace discreto al sistema interno (/stock, no aparece en Google) */
-.pie__datos a { color: var(--blanco-80); text-decoration-thickness: 1px; transition: color var(--t-hover) ease; }
+.pie__datos a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: -12px -6px; color: var(--blanco-80); text-decoration-thickness: 1px; transition: color var(--t-hover) ease; }
 .pie__datos a:hover { color: var(--blanco); }
 
 /* ---------- Carrito ---------- */
-.velo { position: fixed; inset: 0; z-index: 40; background: rgba(12, 20, 34, .55); opacity: 0; transition: opacity var(--t-ui) ease; }
-.velo.visible { opacity: 1; }
+.velo { position: fixed; inset: 0; z-index: 40; background: rgba(12, 20, 34, .55); opacity: 0; visibility: hidden; transition: opacity var(--t-ui) ease, visibility 0s linear var(--t-ui); }
+.velo.visible { opacity: 1; visibility: visible; transition: opacity var(--t-ui) ease, visibility 0s; }
 .carrito {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 50; width: min(440px, 100%);
   background: var(--blanco); display: flex; flex-direction: column;
-  transform: translateX(100%); transition: transform 460ms var(--ease-hoja);
+  transform: translateX(100%); visibility: hidden; transition: transform 460ms var(--ease-hoja), visibility 0s linear 460ms;
   box-shadow: -18px 0 40px rgba(10, 18, 32, .2); /* taste-skill-ignore: panel que flota sobre la página */
 }
-.carrito.abierto { transform: none; }
+.carrito.abierto { transform: none; visibility: visible; transition: transform 460ms var(--ease-hoja), visibility 0s; }
 .carrito.arrastrando { transition: none; }
 .carrito__asa { display: none; }
 .carrito__cab { background: var(--azul); color: var(--blanco); display: flex; align-items: center; justify-content: space-between; padding: 18px 16px 18px 24px; }
@@ -329,7 +331,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .cerrar { width: 44px; height: 44px; border-radius: 999px; border: 0; background: transparent; color: var(--blanco); cursor: pointer; display: grid; place-items: center; transition: background-color var(--t-hover) ease, transform var(--t-press) var(--ease-out); }
 .cerrar:hover { background: var(--blanco-10); }
 .cerrar:active { transform: scale(.9); }
-.carrito__cuerpo { flex: 1; overflow-y: auto; padding: 16px 20px 24px; overscroll-behavior: contain; }
+.carrito__cuerpo { flex: 1; overflow-y: auto; padding: 16px 20px 32px; overscroll-behavior: contain; }
 
 .vacio { text-align: center; padding: 48px 8px; display: grid; gap: 8px; justify-items: center; color: var(--azul-70); }
 .vacio strong { color: var(--azul); font-size: var(--t-destacado); }
@@ -374,7 +376,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .subtotales span:last-child { font-variant-numeric: tabular-nums; }
 .error { font-size: 15px; font-weight: 700; }
 
-.carrito__pie { padding: 18px 20px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 12px; background: var(--azul-06); }
+.carrito__pie { padding: 18px 20px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 12px; background: var(--azul-06); border-top: 1px solid var(--azul-12); }
 .total { display: flex; align-items: baseline; justify-content: space-between; }
 .total span { font-weight: 700; font-size: var(--t-cuerpo); }
 .total strong { font-size: var(--t-titulo); font-variant-numeric: tabular-nums; }
@@ -404,7 +406,7 @@ button, input, textarea { font: inherit; color: inherit; }
 /* ---------- Movimiento (solo con JS; sin JS todo queda visible) ---------- */
 /* Firma: se escribe de izquierda a derecha, como trazada a mano */
 .js .portada__firma img { animation: firma 800ms var(--ease-out) both; }
-.js .portada__firma span { animation: subir 480ms var(--ease-out) 180ms both; }
+.js .portada__firma span:not(.sr-only) { animation: subir 480ms var(--ease-out) 180ms both; }
 .js .portada__frase { animation: subir 480ms var(--ease-out) 240ms both; }
 .js .portada__bajada { animation: subir 480ms var(--ease-out) 300ms both; }
 .js .portada__acciones { animation: subir 480ms var(--ease-out) 360ms both; }
@@ -446,8 +448,8 @@ button, input, textarea { font: inherit; color: inherit; }
   .pizza__agregar { flex: 1 1 auto; }
   body { font-size: 16px; }
   .barra__logo img { height: 40px; }
-  .btn-carrito span:not(.contador) { display: none; }
-  .btn-carrito { padding: 0 8px; }
+  .btn-carrito span:not(.contador) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .btn-carrito { padding: 0 8px; gap: 8px; }
   .portada__acciones .btn { flex: 1 1 100%; }
   .pizza { grid-template-columns: 1fr; }
   .pizza__foto { min-height: 0; aspect-ratio: 16 / 10; }
@@ -515,7 +517,7 @@ body::after {
 .js .portada__foto img { animation: horno 1600ms var(--ease-soft) both, respirar 26s ease-in-out 1600ms infinite alternate; }
 @keyframes respirar { from { transform: scale(1); } to { transform: scale(1.06); } }
 /* "PIZZA" llega con las letras abriéndose hasta su lugar */
-.js .portada__firma span { animation: subir 480ms var(--ease-out) 180ms both, abrir-letras 1100ms var(--ease-out) 180ms both; }
+.js .portada__firma span:not(.sr-only) { animation: subir 480ms var(--ease-out) 180ms both, abrir-letras 1100ms var(--ease-out) 180ms both; }
 @keyframes abrir-letras { from { letter-spacing: .34em; } to { letter-spacing: .08em; } }
 /* El texto de la portada se queda un poco atrás al hacer scroll (lo mueve app.js) */
 .portada__texto { will-change: transform, opacity; }

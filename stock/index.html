@@ -22,7 +22,7 @@
       <p>Stock y lotes</p>
     </div>
     <form class="ingreso__form" id="form-ingreso" novalidate>
-      <h1><img src="../img/h-hoy-azul.svg" alt="Hoy pinta Penitentia." width="1436" height="288"></h1>
+      <h1><span class="sr">Hoy pinta Penitentia.</span><img src="../img/h-hoy-azul.svg" alt="" width="1436" height="288"></h1>
       <label class="campo">
         <span>Usuario</span>
         <input name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required>
@@ -141,11 +141,12 @@
     <datalist id="lista-clientes"></datalist>
 
     <main>
+      <h1 class="sr">Stock y lotes · Penitentia</h1>
       <!-- INICIO: lo del día de un vistazo -->
       <section class="vista" id="inicio" aria-labelledby="t-inicio">
         <div class="contenedor">
           <div class="cabeza">
-            <h2 id="t-inicio"><img class="frase" src="../img/h-hoy-azul.svg" alt="Hoy pinta Penitentia." width="1436" height="288"></h2>
+            <h2 id="t-inicio"><span class="sr">Hoy pinta Penitentia.</span><img class="frase" src="../img/h-hoy-azul.svg" alt="" width="1436" height="288"></h2>
             <p class="inicio__fecha" id="inicio-fecha"></p>
           </div>
 
@@ -169,7 +170,7 @@
             <div class="inicio__lado">
               <form class="vender-rapido" id="inicio-vender" autocomplete="off">
                 <h3>Vender</h3>
-                <label class="campo campo--linea">
+                <label class="campo campo--linea" for="inicio-codigo">
                   <span>Código de la pizza</span>
                   <input id="inicio-codigo" placeholder="261028-AG-1" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
                 </label>
@@ -198,7 +199,7 @@
       <section class="vista" id="producir" aria-labelledby="t-producir" hidden>
         <div class="contenedor">
           <div class="cabeza">
-            <h2 id="t-producir"><img class="frase" src="../img/h-sabor-azul.svg" alt="Elegí tu sabor." width="968" height="266"></h2>
+            <h2 id="t-producir"><span class="sr">Elegí tu sabor.</span><img class="frase" src="../img/h-sabor-azul.svg" alt="" width="968" height="266"></h2>
             <div class="fecha-lote">
               <label class="campo campo--linea">
                 <span>Fecha del lote</span>

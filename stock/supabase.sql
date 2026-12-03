@@ -62,6 +62,7 @@ begin
   insert into public.codigos_eliminados (codigo) values (old.codigo) on conflict do nothing;
   return old;
 end $$;
+revoke all on function public.anotar_codigo_eliminado() from public, anon, authenticated;
 
 drop trigger if exists pizzas_anotar_codigo on public.pizzas;
 create trigger pizzas_anotar_codigo
@@ -77,6 +78,7 @@ begin
   end if;
   return new;
 end $$;
+revoke all on function public.rechazar_codigo_eliminado() from public, anon, authenticated;
 
 drop trigger if exists pizzas_rechazar_codigo on public.pizzas;
 create trigger pizzas_rechazar_codigo

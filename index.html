@@ -74,7 +74,7 @@
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path class="l1" d="M4 7h16"/><path class="l2" d="M4 12h16"/><path class="l3" d="M4 17h16"/></svg>
         <span>Menú</span>
       </button>
-      <button class="btn-carrito" type="button" data-abrir-carrito aria-controls="carrito" aria-expanded="false">
+      <button class="btn-carrito" type="button" data-abrir-carrito aria-controls="carrito" aria-expanded="false" aria-label="Pedido: 0 pizzas">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14l-1.2 11.1a2 2 0 0 1-2 1.9H8.2a2 2 0 0 1-2-1.9z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>
         <span>Pedido</span>
         <span class="contador" data-contador aria-live="polite">0</span>
@@ -93,7 +93,8 @@
       <div class="portada__luces" aria-hidden="true"></div>
       <div class="portada__texto">
         <h1 class="portada__firma">
-          <img src="img/firma-blanco.svg" alt="Penitentia" width="683" height="205">
+          <span class="sr-only">Penitentia </span>
+          <img src="img/firma-blanco.svg" alt="" width="683" height="205">
           <span>PIZZA</span>
         </h1>
         <p class="portada__frase">Pizzas congeladas a la piedra, listas para tu horno.</p>
@@ -125,7 +126,7 @@
     <section class="catalogo" id="catalogo" aria-labelledby="titulo-catalogo">
       <div class="contenedor">
         <header class="seccion-titulo" data-entra>
-          <h2 id="titulo-catalogo"><img class="frase" src="img/h-sabor-azul.svg" alt="Elegí tu sabor." width="968" height="266"></h2>
+          <h2 id="titulo-catalogo"><span class="sr-only">Elegí tu sabor.</span><img class="frase" src="img/h-sabor-azul.svg" alt="" width="968" height="266"></h2>
           <p class="seccion-titulo__bajada">Sumá las que quieras al pedido. Cuando estés, lo mandás por WhatsApp y coordinamos la entrega.</p>
           <p class="reparto">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>
@@ -146,7 +147,7 @@
         </figure>
         <div class="preparacion__texto">
           <header class="seccion-titulo" data-entra>
-            <h2 id="titulo-prep"><img class="frase" src="img/h-piedra-blanco.svg" alt="A la piedra." width="842" height="241"></h2>
+            <h2 id="titulo-prep"><span class="sr-only">A la piedra.</span><img class="frase" src="img/h-piedra-blanco.svg" alt="" width="842" height="241"></h2>
             <p class="seccion-titulo__bajada">Del freezer a la mesa, sin descongelar.</p>
           </header>
           <ol class="pasos">
@@ -171,7 +172,7 @@
     <section class="galeria" aria-labelledby="titulo-galeria">
       <div class="contenedor">
         <header class="seccion-titulo" data-entra>
-          <h2 id="titulo-galeria"><img class="frase" src="img/h-sale-azul.svg" alt="Sale una Penitentia." width="1369" height="253"></h2>
+          <h2 id="titulo-galeria"><span class="sr-only">Sale una Penitentia.</span><img class="frase" src="img/h-sale-azul.svg" alt="" width="1369" height="253"></h2>
           <p class="seccion-titulo__bajada">Bollos, salsa y queso, de la mesada al estante. Todo pasa por nuestras manos.</p>
         </header>
         <div class="galeria__fotos">
@@ -193,7 +194,7 @@
     <section class="contacto" id="contacto" aria-labelledby="titulo-contacto">
       <div class="contenedor contacto__in">
         <header class="seccion-titulo" data-entra>
-          <h2 id="titulo-contacto"><img class="frase" src="img/h-hablemos-azul.svg" alt="Hablemos." width="679" height="195"></h2>
+          <h2 id="titulo-contacto"><span class="sr-only">Hablemos.</span><img class="frase" src="img/h-hablemos-azul.svg" alt="" width="679" height="195"></h2>
           <p class="seccion-titulo__bajada">Pedidos, consultas o reventa. Vendemos por mayor y por menor. Elegí por dónde.</p>
         </header>
         <ul class="canales">
@@ -238,7 +239,7 @@
   <aside class="carrito" id="carrito" role="dialog" aria-modal="true" aria-labelledby="titulo-carrito" hidden>
     <header class="carrito__cab" data-asa>
       <span class="carrito__asa" aria-hidden="true"></span>
-      <h2 id="titulo-carrito"><img src="img/h-pedido-blanco.svg" alt="Tu pedido"></h2>
+      <h2 id="titulo-carrito"><span class="sr-only">Tu pedido</span><img src="img/h-pedido-blanco.svg" alt=""></h2>
       <button class="cerrar" type="button" data-cerrar-carrito aria-label="Cerrar pedido">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>

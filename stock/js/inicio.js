@@ -25,7 +25,10 @@
     const vendidasMes = pizzas.filter(p => p.estado === "vendida" && p.vendida_el && fechaLocal(p.vendida_el).startsWith(mes));
 
     /* ---------- Freezer por variedad ---------- */
-    $("#inicio-freezer").innerHTML = S.VAR.map(v => {
+    const idsEnLista = new Set(S.VAR.map(v => v.id));
+    const extras = [...new Set([...enFreezer, ...vendidasMes].map(p => p.variedad).filter(id => !idsEnLista.has(id)))]
+      .map(id => ({ id, nombre: S.porId[id]?.nombre ?? id }));
+    $("#inicio-freezer").innerHTML = [...S.VAR, ...extras].map(v => {
       const suyas = enFreezer.filter(p => p.variedad === v.id);
       const primera = suyas.map(p => p.vencimiento).sort()[0];
       const dias = primera ? diasHasta(primera) : null;

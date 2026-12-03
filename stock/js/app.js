@@ -559,9 +559,12 @@
         if (!nom) continue;
         const cNom = claveTxt(nom);
         const sNom = slugTxt(nom);
-        const base = VAR_BASE.find(v => claveTxt(v.nombre) === cNom || v.id === sNom || v.web === sNom);
         const cat = catalogo.find(x => claveTxt(x.receta) === cNom)
           || catalogo.find(x => claveTxt(x.nombre) === cNom || x.id === sNom);
+        const base = VAR_BASE.find(v =>
+          claveTxt(v.nombre) === cNom || v.id === sNom || v.web === sNom
+          || (cat && (v.id === cat.id || v.web === cat.id))
+        );
 
         let item;
         if (base) {

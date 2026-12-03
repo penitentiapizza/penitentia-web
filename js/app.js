@@ -223,6 +223,9 @@
   var cierreT;
   function abrir() {
     clearTimeout(cierreT); // se puede reabrir a mitad del cierre sin que se esconda
+    clearTimeout(temporizador);
+    var toast = $("[data-toast]");
+    if (toast) toast.hidden = true;
     ultimoFoco = document.activeElement;
     carrito.style.transform = "";
     pintarCarrito();
@@ -370,6 +373,8 @@
   function pintarIndicadores() {
     var n = unidades();
     $("[data-contador]").textContent = n;
+    var btnCarrito = $(".btn-carrito");
+    if (btnCarrito) btnCarrito.setAttribute("aria-label", "Pedido: " + n + (n === 1 ? " pizza" : " pizzas"));
     $("[data-total-flotante]").textContent = pesos(total());
     flotante.hidden = n === 0;
     document.body.classList.toggle("con-flotante", n > 0);
@@ -432,8 +437,9 @@
     });
     var menu = $(".menu-movil", fantasma); if (menu) menu.remove();
     barra.appendChild(fantasma);
-    function medir() { barraIn.style.setProperty("--pill-ancho", Math.ceil(fantasma.getBoundingClientRect().width) + "px"); }
+    function medir() { barraIn.style.setProperty("--pill-ancho", Math.ceil(fantasma.getBoundingClientRect().width) + 2 + "px"); }
     medir();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(medir);
     if ("ResizeObserver" in window) new ResizeObserver(medir).observe(fantasma);
     else window.addEventListener("resize", medir, { passive: true });
 
@@ -593,7 +599,7 @@
     if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; // queda la foto fija
     var ahorro = navigator.connection && navigator.connection.saveData;
     if (ahorro) return; // modo ahorro de datos: solo la foto
-    function cargar() { if (!v.src) { v.src = v.getAttribute("data-src"); v.load(); } }
+    function cargar() { if (!v.src) { v.src = v.getAttribute("data-src"); } }
     function reproducir() { cargar(); var p = v.play(); if (p && p.catch) p.catch(function () {}); }
     if (!("IntersectionObserver" in window)) { reproducir(); return; }
     new IntersectionObserver(function (e) {
