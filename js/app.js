@@ -130,6 +130,7 @@
       return (
         '<article class="pizza" data-id="' + esc(p.id) + '" data-entra>' +
           '<div class="pizza__foto' + (p.foto ? "" : " pizza__foto--etiqueta") + '">' + foto +
+            '<span class="pizza__en-pedido" data-en-pedido hidden></span>' +
             '<span class="pizza__sello">' + (hay ? "Congelada" : "Sin stock") + '</span>' +
           '</div>' +
           '<div class="pizza__cuerpo">' +
@@ -140,6 +141,19 @@
         '</article>'
       );
     }).join("");
+    pintarEstadoFichas();
+  }
+
+  function pintarEstadoFichas() {
+    $$(".pizza[data-id]", grilla).forEach(function (card) {
+      var q = pedido[card.getAttribute("data-id")] || 0;
+      card.classList.toggle("pizza--en-pedido", q > 0);
+      var badge = $("[data-en-pedido]", card);
+      if (badge) {
+        badge.hidden = !q;
+        if (q) badge.textContent = q === 1 ? "1 en tu pedido" : q + " en tu pedido";
+      }
+    });
   }
 
   grilla.addEventListener("click", function (ev) {
@@ -180,6 +194,12 @@
     $("[data-vacio]").hidden = !vacio;
     form.hidden = vacio;
     $("[data-pie-carrito]").hidden = vacio;
+    var itemsCab = $("[data-items-cab]");
+    if (itemsCab) {
+      itemsCab.hidden = vacio;
+      var nTot = unidades();
+      $("[data-items-resumen]").textContent = nTot + (nTot === 1 ? " pizza en tu pedido" : " pizzas en tu pedido");
+    }
 
     lista.innerHTML = ids.map(function (id) {
       var p = porId(id), c = pedido[id];
@@ -219,6 +239,16 @@
     else if (ev.target.closest("[data-menos]")) cambiar(id, pedido[id] - 1);
     else if (ev.target.closest("[data-quitar]")) cambiar(id, 0);
   });
+  var btnVaciar = $("[data-vaciar-carrito]");
+  if (btnVaciar) {
+    btnVaciar.addEventListener("click", function () {
+      if (!unidades()) return;
+      pedido = {};
+      guardar();
+      pintarTodo();
+      avisar("Carrito vaciado");
+    });
+  }
 
   var cierreT;
   function abrir() {
@@ -358,6 +388,15 @@
 
     window.open(enlaceWa(lineas.join("\n")), "_blank", "noopener");
 
+    /* Vaciar el carrito sólo después de confirmar y abrir WhatsApp (mantiene nombre y dirección) */
+    pedido = {};
+    guardar();
+    form.notas.value = "";
+    guardarDatos();
+    pintarTodo();
+    cerrar();
+    avisar("Pedido listo en WhatsApp");
+
     function fallar(campo, texto) {
       error.textContent = texto; error.hidden = false;
       campo.classList.add("invalido"); campo.focus();
@@ -375,6 +414,8 @@
     $("[data-contador]").textContent = n;
     var btnCarrito = $(".btn-carrito");
     if (btnCarrito) btnCarrito.setAttribute("aria-label", "Pedido: " + n + (n === 1 ? " pizza" : " pizzas"));
+    var txtFlotante = $("[data-texto-flotante]");
+    if (txtFlotante) txtFlotante.textContent = "Ver pedido · " + n + (n === 1 ? " pizza" : " pizzas");
     $("[data-total-flotante]").textContent = pesos(total());
     flotante.hidden = n === 0;
     document.body.classList.toggle("con-flotante", n > 0);
@@ -394,6 +435,7 @@
 
   function pintarTodo() {
     pintarIndicadores();
+    pintarEstadoFichas();
     if (!carrito.hidden) pintarCarrito();
   }
 

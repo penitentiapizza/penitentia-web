@@ -108,6 +108,11 @@
             <circle cx="80" cy="80" r="7" fill="currentColor"/>
           </svg>
         </div>
+        <ul class="portada__hechos" aria-label="Características">
+          <li><strong>Poolish · 72 hs</strong><span>Fermentación lenta</span></li>
+          <li><strong>A la piedra</strong><span>Base bien crocante</span></li>
+          <li><strong>Reparto <span data-dia-reparto>viernes</span></strong><span>Mendoza</span></li>
+        </ul>
       </div>
       <figure class="portada__foto">
         <img src="img/hero-1120.webp" srcset="img/hero-640.webp 640w, img/hero-1120.webp 1120w" sizes="(max-width: 900px) 100vw, 54vw" alt="Pizza Penitentia cocinándose en el horno a la piedra, junto al fuego" width="1120" height="1458" fetchpriority="high" decoding="async">
@@ -157,13 +162,14 @@
             </li>
             <li data-entra>
               <h3>Al horno</h3>
-              <p>Sacale todo el envase y llevala congelada, sobre una bandeja, al horno bien precalentado.</p>
+              <p>Sacale todo el envase y llevala congelada, sobre una bandeja, al horno bien precalentado (200 a 220 °C, o 250 °C para una base más crujiente).</p>
             </li>
             <li data-entra>
               <h3>A la mesa</h3>
-              <p>Cocinala completamente, hasta que el borde dore y el queso burbujee. El tiempo depende de tu horno.</p>
+              <p>Cocinala entre 7 y 10 minutos, hasta que la base esté firme y el borde bien dorado. Consumila preferentemente crocante y no blanda.</p>
             </li>
           </ol>
+          <p class="pasos__nota" data-entra><strong>Punto ideal:</strong> disfrutala bien crocante, no blanda. Dos minutos más de horno fuerte hacen toda la diferencia.</p>
         </div>
       </div>
     </section>
@@ -230,7 +236,7 @@
 
   <!-- Botón flotante del pedido (celular) -->
   <button class="flotante" type="button" data-abrir-carrito aria-controls="carrito" hidden>
-    <span>Ver pedido</span>
+    <span data-texto-flotante>Ver pedido</span>
     <span class="flotante__total" data-total-flotante>$0</span>
   </button>
 
@@ -252,6 +258,10 @@
         <a class="btn btn--azul" href="#catalogo" data-cerrar-carrito>Ir al catálogo</a>
       </div>
 
+      <div class="items__cab" data-items-cab hidden>
+        <span data-items-resumen></span>
+        <button type="button" class="items__vaciar" data-vaciar-carrito>Vaciar</button>
+      </div>
       <ul class="items" data-items></ul>
 
       <form class="datos" id="form-pedido" data-form novalidate>
