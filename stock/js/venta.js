@@ -70,7 +70,9 @@
   function pintarTotal() {
     const lista = items.map(pizza).filter(Boolean);
     const total = lista.reduce((a, p) => a + (precioDe(p) || 0), 0);
-    $("#venta-total").textContent = lista.length ? (total ? pesos(total) : "—") : "—";
+    const inp = $("#venta-total");
+    inp.disabled = !lista.length;
+    if (document.activeElement !== inp) inp.value = lista.length && total ? total : "";
   }
 
   function pintar() {
@@ -145,6 +147,32 @@
     if (inp.value.trim() === "") preciosEditados[id] = null;
     else if (Number.isFinite(v) && v > 0) preciosEditados[id] = v;
     pintarTotal();
+  });
+  $("#venta-items").addEventListener("focusin", e => {
+    const inp = e.target.closest("[data-precio]");
+    if (inp) inp.select();
+  });
+  $("#venta-total").addEventListener("focus", e => e.target.select());
+  $("#venta-total").addEventListener("input", e => {
+    const lista = items.map(pizza).filter(Boolean);
+    if (!lista.length) return;
+    const raw = e.target.value.trim();
+    if (raw === "") {
+      for (const p of lista) preciosEditados[p.id] = null;
+      $("#venta-items").querySelectorAll("[data-precio]").forEach(el => { el.value = ""; });
+      return;
+    }
+    const tot = Math.round(Number(raw));
+    if (!Number.isFinite(tot) || tot < lista.length) return;
+    const base = Math.floor(tot / lista.length);
+    let resto = tot - base * lista.length;
+    for (const p of lista) {
+      const u = base + (resto > 0 ? 1 : 0);
+      if (resto > 0) resto--;
+      preciosEditados[p.id] = u;
+      const el = $("#venta-items").querySelector(`li[data-id="${p.id}"] [data-precio]`);
+      if (el) el.value = u;
+    }
   });
   $("#venta-vaciar").addEventListener("click", () => { items = []; preciosEditados = {}; pintar(); $("#venta-cod").focus(); });
   $("#venta-confirmar").addEventListener("click", confirmar);
