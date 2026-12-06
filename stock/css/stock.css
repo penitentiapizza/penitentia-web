@@ -468,7 +468,20 @@ main { padding: clamp(28px, 4vw, 52px) 0 140px; }
 }
 .venta__nombre { grid-area: nombre; font-weight: 700; }
 .venta__cod { grid-area: cod; font-size: 13px; color: var(--azul-70); letter-spacing: .02em; }
-.venta__precio { grid-area: precio; font-weight: 700; white-space: nowrap; }
+.venta__precio {
+  grid-area: precio; display: inline-flex; align-items: center; gap: 3px; height: 38px; padding: 0 9px;
+  border-radius: 10px; background: var(--azul-06); border: 1.5px solid transparent; font-weight: 700; white-space: nowrap;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+.venta__precio:hover { border-color: var(--azul-12); }
+.venta__precio:focus-within { background: var(--blanco); border-color: var(--azul); box-shadow: 0 0 0 3px var(--azul-12); }
+.venta__precio span { font-size: 14px; color: var(--azul-70); }
+.venta__precio input {
+  width: 68px; border: 0; background: none; text-align: right; font-weight: 700; font-size: 15px;
+  -moz-appearance: textfield; font-variant-numeric: tabular-nums;
+}
+.venta__precio input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.venta__precio input:focus { outline: none; }
 .venta__items .btn-icono { grid-area: quitar; margin: 0; }
 .venta__vacia { flex: 1 1 auto; padding: 18px 22px; font-size: var(--t-chico); color: var(--azul-70); }
 .venta__datos { display: grid; gap: 12px; padding: 14px 16px 6px 22px; border-top: 1.5px solid var(--azul-12); }

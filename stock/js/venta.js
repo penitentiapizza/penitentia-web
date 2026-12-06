@@ -17,11 +17,13 @@
 
   let items = [];          // ids de pizzas
   let precios = {};        // precio publicado por variedad (se lee al abrir)
+  let preciosEditados = {}; // precio editado a mano para alguna pizza en esta venta
   let leyendoPrecios = null;
   const CLAVE_CANAL = "penitentia.venta.canal";
 
   const pizza = id => S.pizzas().find(p => p.id === id);
   const vendible = p => p && (p.estado === "stock" || p.estado === "revision");
+  const precioDe = p => (Object.prototype.hasOwnProperty.call(preciosEditados, p.id) ? preciosEditados[p.id] : (precios[p.variedad] || null));
 
   async function leerPrecios() {
     if (!leyendoPrecios) leyendoPrecios = S.preciosPublicados().then(r => { precios = r; }).catch(() => { precios = {}; }).finally(() => { leyendoPrecios = null; pintar(); });
@@ -65,28 +67,36 @@
     return agregar([p.id], { abrirPanel: true }) > 0;
   }
 
+  function pintarTotal() {
+    const lista = items.map(pizza).filter(Boolean);
+    const total = lista.reduce((a, p) => a + (precioDe(p) || 0), 0);
+    $("#venta-total").textContent = lista.length ? (total ? pesos(total) : "—") : "—";
+  }
+
   function pintar() {
     items = items.filter(id => vendible(pizza(id)));   // si algo cambió mientras tanto (otra pestaña, deshacer)
     const lista = items.map(pizza);
     const n = lista.length;
     const num = $("#num-venta");
     num.textContent = n; num.hidden = !n;
-    $("#venta-cuenta").textContent = n ? `${n} pizza${n > 1 ? "s" : ""}` : "";
+    $("#venta-cuenta").textContent = n ? `${n} unidad${n > 1 ? "es" : ""}` : "";
     $("#venta-vacia").hidden = n > 0;
     $("#venta-items").innerHTML = lista.map(p => {
       const v = S.porId[p.variedad];
-      const pr = precios[p.variedad];
+      const pr = precioDe(p);
       return `<li data-id="${p.id}">
         <span class="venta__nombre">${esc(v?.nombre ?? p.variedad)}</span>
         <span class="venta__cod">${p.codigo}${p.estado === "revision" ? " · en revisión" : ""}</span>
-        <span class="venta__precio">${pr ? pesos(pr) : leyendoPrecios ? "…" : "sin precio"}</span>
+        <label class="venta__precio" title="Precio unitario (editable para esta venta)">
+          <span aria-hidden="true">$</span>
+          <input type="number" inputmode="numeric" min="1" step="100" data-precio value="${pr ?? ""}" placeholder="${leyendoPrecios ? "…" : "0"}" aria-label="Precio de ${p.codigo}">
+        </label>
         <button type="button" class="btn-icono" data-quitar aria-label="Quitar ${p.codigo} de la venta" title="Quitar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </li>`;
     }).join("");
-    const total = lista.reduce((a, p) => a + (precios[p.variedad] || 0), 0);
-    $("#venta-total").textContent = n ? (total ? pesos(total) : "—") : "—";
+    pintarTotal();
     $("#venta-confirmar").disabled = !n;
     $("#venta-vaciar").hidden = !n;
   }
@@ -98,10 +108,11 @@
     const cliente = $("#venta-cliente").value.trim().replace(/\s+/g, " ");
     const canal = $("#venta-canal").value;
     try { localStorage.setItem(CLAVE_CANAL, canal); } catch { /* nada */ }
-    const ok = await S.cambiarEstado([...items], "vendida", { cliente, canal });
+    const ok = await S.cambiarEstado([...items], "vendida", { cliente, canal, preciosPorId: { ...preciosEditados } });
     b.classList.remove("cargando");
     if (ok) {
       items = [];
+      preciosEditados = {};
       $("#venta-cliente").value = "";
       $("#venta").hidden = true;
       document.body.classList.remove("con-venta");
@@ -122,16 +133,26 @@
     const li = e.target.closest("[data-quitar]")?.closest("li");
     if (!li) return;
     items = items.filter(id => id !== li.dataset.id);
+    delete preciosEditados[li.dataset.id];
     pintar();
     $("#venta-cod").focus();
   });
-  $("#venta-vaciar").addEventListener("click", () => { items = []; pintar(); $("#venta-cod").focus(); });
+  $("#venta-items").addEventListener("input", e => {
+    const inp = e.target.closest("[data-precio]");
+    if (!inp) return;
+    const id = inp.closest("li").dataset.id;
+    const v = Math.round(Number(inp.value));
+    if (inp.value.trim() === "") preciosEditados[id] = null;
+    else if (Number.isFinite(v) && v > 0) preciosEditados[id] = v;
+    pintarTotal();
+  });
+  $("#venta-vaciar").addEventListener("click", () => { items = []; preciosEditados = {}; pintar(); $("#venta-cod").focus(); });
   $("#venta-confirmar").addEventListener("click", confirmar);
   $("#venta-cliente").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); confirmar(); } });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#venta").hidden && !document.querySelector(".previa:not([hidden])")) cerrar(); });
 
   document.addEventListener("stock:datos", pintar);
-  document.addEventListener("stock:salir", () => { items = []; $("#venta").hidden = true; document.body.classList.remove("con-venta"); pintar(); });
+  document.addEventListener("stock:salir", () => { items = []; preciosEditados = {}; $("#venta").hidden = true; document.body.classList.remove("con-venta"); pintar(); });
 
   try { const c = localStorage.getItem(CLAVE_CANAL); if (c !== null) $("#venta-canal").value = c; } catch { /* nada */ }
 

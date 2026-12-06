@@ -303,8 +303,8 @@
     return D.actualizar(ids, resto);
   }
 
-  /* opciones de venta: { cliente, canal } */
-  async function cambiarEstado(ids, estado, { silencio = false, cliente = null, canal = null } = {}) {
+  /* opciones de venta: { cliente, canal, preciosPorId } */
+  async function cambiarEstado(ids, estado, { silencio = false, cliente = null, canal = null, preciosPorId = null } = {}) {
     if (!ids.length) return false;
     const antes = pizzas.filter(p => ids.includes(p.id)).map(p => ({ id: p.id, estado: p.estado, vendida_el: p.vendida_el, canal: p.canal, precio_venta: p.precio_venta ?? null, cliente: p.cliente ?? null }));
     let precios = {}, sinPrecio = false;
@@ -314,14 +314,20 @@
     try {
       let cambiadas;
       if (estado === "vendida") {
-        /* Cada variedad con su precio: se guardan por grupo */
+        /* Cada pizza con su precio (editado en el panel o el del catálogo): se agrupan por precio */
         const ahora = new Date().toISOString();
-        const grupos = {};
-        for (const id of ids) { const v = pizzas.find(p => p.id === id).variedad; (grupos[v] = grupos[v] || []).push(id); }
+        const grupos = new Map();
+        for (const id of ids) {
+          const v = pizzas.find(p => p.id === id).variedad;
+          const editado = preciosPorId && Object.prototype.hasOwnProperty.call(preciosPorId, id) ? preciosPorId[id] : undefined;
+          const pr = editado !== undefined ? (editado > 0 ? Math.round(editado) : null) : (precios[v] ?? null);
+          if (!pr) sinPrecio = true;
+          if (!grupos.has(pr)) grupos.set(pr, []);
+          grupos.get(pr).push(id);
+        }
         cambiadas = [];
-        for (const [v, suyas] of Object.entries(grupos)) {
-          if (!precios[v]) sinPrecio = true;
-          cambiadas.push(...await actualizarSeguro(suyas, { estado, vendida_el: ahora, canal: canal || null, cliente: cliente || null, precio_venta: precios[v] ?? null }));
+        for (const [pr, suyas] of grupos.entries()) {
+          cambiadas.push(...await actualizarSeguro(suyas, { estado, vendida_el: ahora, canal: canal || null, cliente: cliente || null, precio_venta: pr }));
         }
       } else {
         const tenian = k => pizzas.some(p => ids.includes(p.id) && p[k] != null);
