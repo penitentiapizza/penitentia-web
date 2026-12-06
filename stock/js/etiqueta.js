@@ -13,6 +13,12 @@
 
   function html(p, v) {
     const peso = p.peso ? esc(p.peso) : '<span class="etq__vacio"></span>';
+    const bajada = v.bajada || "Pizza congelada lista para tu horno.";
+    const pasos = Array.isArray(v.pasos) && v.pasos.length === 3 ? v.pasos : [
+      "Conservar en freezer a -18 °C o menos. Mantener la cadena de frío. Una vez descongelada, no volver a congelar.",
+      "Retirar todo el envase. Colocar la pizza congelada sobre una bandeja apta para horno y llevar a horno precalentado entre 200 y 220\u00a0°C (250\u00a0°C para una base más crujiente).",
+      `Cocinar completamente antes de consumir. El tiempo depende del horno y del producto. Tiempo estimado: ${v.horno} minutos.`
+    ];
     return `
 <article class="etq">
   <header class="etq__cabecera">
@@ -21,7 +27,7 @@
   </header>
 
   <h1 class="etq__sabor">${esc(v.nombre)}</h1>
-  <p class="etq__bajada">Pizza congelada lista para tu horno.</p>
+  <p class="etq__bajada">${esc(bajada)}</p>
 
   <section class="etq__datos">
     <div><span class="etq__rotulo">Contenido neto</span><strong>${peso} g</strong></div>
@@ -31,9 +37,9 @@
 
   <h2 class="etq__titulo">Conservación y preparación</h2>
   <ul class="etq__pasos">
-    <li><img src="${A}frio.png" alt="">Conservar en freezer a -18 °C o menos. Mantener la cadena de frío. Una vez descongelada, no volver a congelar.</li>
-    <li><img src="${A}horno.png" alt="">Retirar todo el envase. Colocar la pizza congelada sobre una bandeja apta para horno y llevar a horno precalentado entre 200 y 220&nbsp;°C (250&nbsp;°C para una base más crujiente).</li>
-    <li><img src="${A}reloj.png" alt="">Cocinar completamente antes de consumir. El tiempo depende del horno y del producto. Tiempo estimado: ${esc(v.horno)} minutos.</li>
+    <li><img src="${A}frio.png" alt="">${esc(pasos[0])}</li>
+    <li><img src="${A}horno.png" alt="">${esc(pasos[1])}</li>
+    <li><img src="${A}reloj.png" alt="">${esc(pasos[2])}</li>
   </ul>
 
   <aside class="etq__punto">

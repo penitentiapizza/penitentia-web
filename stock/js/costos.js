@@ -417,6 +417,13 @@
         const c = valor("Recetas", b.total, 5);
         if (typeof c === "number" && !Number.isNaN(c) && c >= 0) out[b.nombre] = c;
       }
+      /* Incluir también el costo de la prepizza (bloque COSTO PREPIZZA en Recetas) */
+      for (let r = 0; r < h.filas; r++) {
+        if (String(texto(h, r, 0) ?? "").trim().toUpperCase() === "COSTO PREPIZZA") {
+          const c = valor("Recetas", r, 4);
+          if (typeof c === "number" && !Number.isNaN(c) && c > 0) out["Prepizza"] = c;
+        }
+      }
       return out;
     },
     async recetas() {

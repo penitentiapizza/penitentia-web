@@ -43,6 +43,17 @@ window.VARIEDADES = [
     propuesta: "Salchicha alemana y panceta",
     ingredientes: "Harina de trigo, mozzarella, salchicha alemana, salsa de tomate, agua, panceta, " + FIN,
     foto: "../img/p-americana-480.webp" },
+  { id: "prepizza", codigo: "PP", nombre: "Prepizza", peso: "",
+    propuesta: "Masa artesanal a la piedra con salsa de tomate, lista para armar",
+    ingredientes: "Harina de trigo, salsa de tomate, agua, sal y levadura.",
+    alergenos: "ALÉRGENOS: CONTIENE TRIGO (GLUTEN).",
+    bajada: "Prepizza congelada a la piedra, lista para armar a tu gusto.",
+    pasos: [
+      "Conservar en freezer a -18 °C o menos. Mantener la cadena de frío. Una vez descongelada, no volver a congelar.",
+      "Retirar todo el envase. Agregar los ingredientes a gusto, colocar sobre una bandeja apta para horno y llevar a horno precalentado entre 200 y 220\u00a0°C (250\u00a0°C para una base más crujiente).",
+      "Cocinar completamente hasta que el queso funda y el borde quede bien dorado. Tiempo estimado: 7 a 10 minutos."
+    ],
+    foto: "" },
 ].map(v => ({ alergenos: ALERGENOS_TL, horno: "7 a 10", ...v }));
 
 /* Meses hasta el vencimiento, contados desde la fecha del lote */

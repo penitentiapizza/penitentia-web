@@ -166,7 +166,7 @@
               <button type="button" class="btn-icono" data-mover="1" aria-label="Bajar ${esc(f.nombre)}"${i === filas.length - 1 ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
             </div>
           </div>
-          ${f.receta ? "" : `
+          ${f.receta || f.id === "prepizza" ? "" : `
           <div class="cat__suelta">
             <p>El precio no se actualiza porque no está vinculada a una receta de Costos.</p>
             ${libres.length ? `<label class="campo campo--linea"><span>Vincular con</span><select data-vincular><option value="">Elegí la receta…</option>${libres.map(x => `<option value="${esc(x.id)}">${esc(x.receta)}</option>`).join("")}</select></label>` : ""}

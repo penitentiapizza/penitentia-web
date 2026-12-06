@@ -593,6 +593,16 @@
         nuevas.push(item);
       }
 
+      /* Mantener siempre Prepizza en Producir / Stock / Ventas aunque no sea un bloque «Receta: …» */
+      const prepizzaBase = VAR_BASE.find(v => v.id === "prepizza");
+      if (prepizzaBase && !usadosId.has("prepizza")) {
+        const catPp = catalogo.find(x => x.id === "prepizza" || claveTxt(x.nombre) === "prepizza");
+        const ppItem = { ...prepizzaBase };
+        if (!ppItem.foto && catPp?.foto) ppItem.foto = verFoto(catPp.foto);
+        porId[ppItem.id] = ppItem;
+        nuevas.push(ppItem);
+      }
+
       if (!nuevas.length) return;
       VAR.splice(0, VAR.length, ...nuevas);
       pintarVariedades();
