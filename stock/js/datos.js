@@ -128,6 +128,19 @@
         },
       },
 
+      /* Caja / Cuenta bancaria: saldo base y fecha de corte (se guarda en costos_libro con id «caja») */
+      caja: {
+        async leer() {
+          const { data, error } = await sb.from("costos_libro").select("datos, actualizado_el").eq("id", "caja").maybeSingle();
+          if (error) return null;
+          return data?.datos || null;
+        },
+        async guardar(datos) {
+          const { error } = await sb.from("costos_libro").upsert({ id: "caja", datos, actualizado_el: new Date().toISOString() });
+          falla(error);
+        },
+      },
+
       /* Catálogo web: lo que ve el público en penitentia.com.ar (sólo las filas con «mostrar») */
       catalogo: {
         async listar() {
@@ -164,7 +177,7 @@
 
   /* ---------- Modo prueba (este navegador) ---------- */
   function crearLocal() {
-    const K = { pizzas: "penitentia.stock.pizzas", usuario: "penitentia.stock.usuario", sesion: "penitentia.stock.sesion", eliminados: "penitentia.stock.eliminados", prepizzas: "penitentia.stock.prepizzas", gastos: "penitentia.stock.gastos", costos: "penitentia.stock.costos", catalogo: "penitentia.stock.catalogo" };
+    const K = { pizzas: "penitentia.stock.pizzas", usuario: "penitentia.stock.usuario", sesion: "penitentia.stock.sesion", eliminados: "penitentia.stock.eliminados", prepizzas: "penitentia.stock.prepizzas", gastos: "penitentia.stock.gastos", caja: "penitentia.stock.caja", costos: "penitentia.stock.costos", catalogo: "penitentia.stock.catalogo" };
     const leer = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
     const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
     const hash = async (texto) => {
@@ -245,6 +258,11 @@
           try { localStorage.setItem(K.costos, JSON.stringify({ ...datos, actualizado_el: new Date().toISOString() })); }
           catch { throw new Error("No hay lugar en este navegador para guardar los costos."); }
         },
+      },
+
+      caja: {
+        async leer() { return leer(K.caja, null); },
+        async guardar(datos) { guardar(K.caja, datos); },
       },
 
       catalogo: {

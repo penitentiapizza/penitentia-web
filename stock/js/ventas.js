@@ -16,10 +16,21 @@
   const nombreMes = ym => { const [a, m] = ym.split("-"); return `${MESES[+m - 1][0].toUpperCase()}${MESES[+m - 1].slice(1)} ${a}`; };
   const clave = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
   const pesosDec = n => "$ " + Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+  const pesosExactos = n => {
+    const v = Math.round(Number(n || 0) * 100) / 100;
+    const dec = Math.abs(v - Math.trunc(v)) > 0.001 ? 2 : 0;
+    return "$ " + v.toLocaleString("es-AR", { minimumFractionDigits: dec, maximumFractionDigits: 2 });
+  };
+  const CAJA_DEF = { saldo: 260349.27, desde: "2026-12-08T23:55:00.000Z" };
 
   let periodo = S.hoyISO().slice(0, 7);   // "2026-12" o "" para todo
   let cliente = "";
   let editando = null;
+
+  /* Caja / cuenta bancaria (saldo base arrastrado + movimientos posteriores al corte) */
+  let caja = { ...CAJA_DEF };
+  let cajaCargada = false;
+  let editandoCaja = false;
 
   /* Gastos mensuales (tabla public.gastos) */
   let gastos = [];
@@ -30,6 +41,22 @@
   let costosReceta = null;   // null = sin cargar, {} = cargado
   let catalogoLista = [];
   let cargandoCostos = null;
+
+  async function cargarCaja(forzar = false) {
+    if (cajaCargada && !forzar) return;
+    if (!D?.caja?.leer) return;
+    try {
+      const guardada = await D.caja.leer();
+      if (guardada && typeof guardada.saldo === "number") {
+        caja = guardada;
+      } else {
+        caja = { ...CAJA_DEF };
+        D.caja.guardar(caja).catch(() => {});
+      }
+      cajaCargada = true;
+      pintar();
+    } catch { /* queda CAJA_DEF */ }
+  }
 
   async function cargarGastos(forzar = false) {
     if (cargandoGastos && !forzar) return cargandoGastos;
@@ -116,8 +143,24 @@
     return [...g.entries()].sort((a, b) => b[1].n - a[1].n || b[1].total - a[1].total).map(([k, x]) => ({ k, nombre: nombre(k), ...x }));
   }
 
+  function saldoActualCaja() {
+    const desde = caja.desde || CAJA_DEF.desde;
+    const ventasDespues = vendidas()
+      .filter(p => p.vendida_el && p.vendida_el > desde)
+      .reduce((a, p) => a + (p.precio_venta || 0), 0);
+    const gastosDespues = gastos
+      .filter(g => g.creado_el && g.creado_el > desde)
+      .reduce((a, g) => a + Number(g.monto || 0), 0);
+    return {
+      actual: Math.round((Number(caja.saldo || 0) + ventasDespues - gastosDespues) * 100) / 100,
+      ventasDespues,
+      gastosDespues,
+      fechaCorte: fechaAR(fechaLocal(desde)).slice(0, 5),
+    };
+  }
+
   function pintarBalance(listaVentas, listaGastos) {
-    const caja = $("#ventas-balance");
+    const el = $("#ventas-balance");
     const ingresos = listaVentas.reduce((a, p) => a + (p.precio_venta || 0), 0);
     const totalGastos = listaGastos.reduce((a, g) => a + Number(g.monto || 0), 0);
     const etqPeriodo = periodo ? nombreMes(periodo) : "Total acumulado";
@@ -127,14 +170,36 @@
     const subGas = listaGastos.length
       ? `${listaGastos.length} gasto${listaGastos.length > 1 ? "s" : ""}`
       : "Sin gastos cargados";
+    const c = saldoActualCaja();
+    const movTxt = (c.ventasDespues || c.gastosDespues)
+      ? ` · + ${pesosExactos(c.ventasDespues)} ventas · − ${pesosExactos(c.gastosDespues)} gastos`
+      : " · sin movimientos nuevos";
+    const formCaja = editandoCaja ? `
+      <form class="caja-form" id="caja-form">
+        <input id="caja-input" type="text" inputmode="decimal" value="${String(c.actual).replace(".", ",")}" aria-label="Nuevo saldo real de la cuenta" required>
+        <button type="submit">Guardar</button>
+        <button type="button" class="caja-cancelar" data-caja-cancelar>✕</button>
+      </form>` : "";
+    const cardCaja = `<div class="resumen__item resumen__item--fijo resumen__item--caja">
+      <div class="caja-cab">
+        <span class="resumen__num">${(c.actual < 0 ? "−" : "") + pesosExactos(Math.abs(c.actual))}</span>
+        ${editandoCaja ? "" : `<button type="button" class="caja-btn" data-caja-editar>Ajustar</button>`}
+      </div>
+      <span class="resumen__nombre">Cuenta bancaria</span>
+      <span class="resumen__sub">Saldo inicial ${pesosExactos(caja.saldo)} (arrastre mes ant. · ${c.fechaCorte})${movTxt}</span>
+      ${formCaja}
+    </div>`;
     const card = (num, titulo, sub) => `<div class="resumen__item resumen__item--fijo">
       <span class="resumen__num">${num}</span>
       <span class="resumen__nombre">${titulo}</span>
       <span class="resumen__sub">${sub}</span>
     </div>`;
-    caja.innerHTML =
+    el.innerHTML =
+      cardCaja +
       card(pesosDec(ingresos), `Ingresos · ${etqPeriodo}`, subIng) +
       card(pesosDec(totalGastos), `Gastos · ${etqPeriodo}`, subGas);
+    const inpCaja = $("#caja-input");
+    if (inpCaja) { inpCaja.focus(); inpCaja.select(); }
   }
 
   function pintarMensual() {
@@ -229,6 +294,7 @@
 
   function pintar() {
     if ($("#ventas").hidden) return;
+    if (!cajaCargada) cargarCaja();
     if (!gastosCargados && !cargandoGastos) cargarGastos();
     if (costosReceta === null && !cargandoCostos) asegurarCostos();
     pintarPeriodos();
@@ -290,6 +356,30 @@
     try { await S.cambiarCliente(id, nuevo); avisar(nuevo ? `${p.codigo}: vendida a ${nuevo}.` : `${p.codigo}: sin cliente.`); }
     catch (e) { avisar("No se guardó el cliente: " + e.message); pintar(); }
   }
+
+  /* ---------- Eventos: Caja bancaria ---------- */
+  $("#ventas-balance").addEventListener("click", e => {
+    if (e.target.closest("[data-caja-editar]")) { editandoCaja = true; pintar(); }
+    if (e.target.closest("[data-caja-cancelar]")) { editandoCaja = false; pintar(); }
+  });
+  $("#ventas-balance").addEventListener("submit", async e => {
+    if (!e.target.matches("#caja-form")) return;
+    e.preventDefault();
+    const raw = $("#caja-input").value.trim().replace(/[$\s]/g, "");
+    const limpio = raw.includes(",") ? raw.replace(/\./g, "").replace(",", ".") : raw;
+    const monto = Math.round(parseFloat(limpio) * 100) / 100;
+    if (!Number.isFinite(monto)) { avisar("Escribí un saldo válido, por ejemplo 260349,27."); return; }
+    const nueva = { saldo: monto, desde: new Date().toISOString() };
+    try {
+      await D.caja.guardar(nueva);
+      caja = nueva;
+      editandoCaja = false;
+      pintar();
+      avisar(`Saldo de cuenta actualizado a ${pesosExactos(monto)}.`);
+    } catch (err) {
+      avisar("No se pudo guardar el saldo: " + err.message);
+    }
+  });
 
   /* ---------- Eventos: Gastos ---------- */
   $("#gastos-form").addEventListener("submit", async e => {
@@ -408,10 +498,10 @@
   $("#gasto-fecha").value = S.hoyISO();
   $("#gasto-fecha").max = S.hoyISO();
 
-  document.addEventListener("stock:sesion", () => { $("#gasto-fecha").value = S.hoyISO(); cargarGastos(true); });
-  document.addEventListener("stock:salir", () => { gastos = []; gastosCargados = false; pintar(); });
+  document.addEventListener("stock:sesion", () => { $("#gasto-fecha").value = S.hoyISO(); cargarCaja(true); cargarGastos(true); });
+  document.addEventListener("stock:salir", () => { gastos = []; gastosCargados = false; caja = { ...CAJA_DEF }; cajaCargada = false; editandoCaja = false; pintar(); });
   document.addEventListener("stock:datos", pintar);
   document.addEventListener("stock:costos", () => { if (!$("#ventas").hidden) asegurarCostos(true); else costosReceta = null; });
-  document.addEventListener("stock:vista", e => { if (e.detail === "ventas") { cargarGastos(); asegurarCostos(); pintar(); } });
+  document.addEventListener("stock:vista", e => { if (e.detail === "ventas") { cargarCaja(); cargarGastos(); asegurarCostos(); pintar(); } });
   pintar();
 })();

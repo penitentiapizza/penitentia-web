@@ -572,8 +572,25 @@ main { padding: clamp(28px, 4vw, 52px) 0 140px; }
 .ventas__mensual-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .ventas__mensual-cab h3 { margin: 0; }
 .ventas__mensual-nota { font-size: 13px; }
-.resumen--balance { grid-template-columns: repeat(2, 1fr); margin-bottom: 22px; }
-.resumen--balance .resumen__sub { margin-top: 4px; font-size: 12px; opacity: .75; }
+.resumen--balance { grid-template-columns: repeat(3, 1fr); margin-bottom: 22px; }
+.resumen--balance .resumen__item--caja { background: var(--azul); color: var(--blanco); }
+.resumen--balance .resumen__sub { margin-top: 4px; font-size: 12px; opacity: .78; line-height: 1.35; }
+.caja-cab { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.caja-btn {
+  border: 0; background: var(--blanco-20); color: var(--blanco); padding: 4px 10px; border-radius: 99px;
+  font-size: 11.5px; font-weight: 700; cursor: pointer; transition: background-color 150ms ease;
+}
+.caja-btn:hover { background: rgba(255, 255, 255, .32); }
+.caja-form { margin-top: 8px; width: 100%; display: flex; gap: 6px; align-items: center; }
+.caja-form input {
+  flex: 1; min-width: 0; height: 36px; padding: 0 10px; border-radius: 10px; border: 0;
+  background: var(--blanco); color: var(--azul); font-weight: 700; font-size: 15px;
+}
+.caja-form button {
+  height: 36px; padding: 0 12px; border-radius: 10px; border: 0; font-size: 12.5px; font-weight: 700;
+  background: var(--blanco); color: var(--azul); cursor: pointer;
+}
+.caja-form .caja-cancelar { background: transparent; color: var(--blanco-80); padding: 0 6px; }
 .ventas__gastos { margin-bottom: 30px; }
 #gastos-falta { margin-bottom: 16px; }
 .gastos { display: grid; grid-template-columns: minmax(300px, 390px) 1fr; gap: 24px; align-items: start; }
