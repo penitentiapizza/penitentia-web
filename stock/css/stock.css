@@ -572,9 +572,7 @@ main { padding: clamp(28px, 4vw, 52px) 0 140px; }
 .ventas__mensual-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .ventas__mensual-cab h3 { margin: 0; }
 .ventas__mensual-nota { font-size: 13px; }
-.resumen--balance { grid-template-columns: repeat(3, 1fr); margin-bottom: 22px; }
-.resumen--balance .resumen__item--saldo { background: var(--azul); color: var(--blanco); }
-.resumen--balance .resumen__item--saldo-neg { background: #b42318; color: var(--blanco); }
+.resumen--balance { grid-template-columns: repeat(2, 1fr); margin-bottom: 22px; }
 .resumen--balance .resumen__sub { margin-top: 4px; font-size: 12px; opacity: .75; }
 .ventas__gastos { margin-bottom: 30px; }
 #gastos-falta { margin-bottom: 16px; }

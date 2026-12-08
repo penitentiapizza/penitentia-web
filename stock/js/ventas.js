@@ -120,7 +120,6 @@
     const caja = $("#ventas-balance");
     const ingresos = listaVentas.reduce((a, p) => a + (p.precio_venta || 0), 0);
     const totalGastos = listaGastos.reduce((a, g) => a + Number(g.monto || 0), 0);
-    const saldo = ingresos - totalGastos;
     const etqPeriodo = periodo ? nombreMes(periodo) : "Total acumulado";
     const subIng = listaVentas.length
       ? `${listaVentas.length} unidad${listaVentas.length > 1 ? "es" : ""}${cliente ? " (filtrado)" : ""}`
@@ -128,16 +127,14 @@
     const subGas = listaGastos.length
       ? `${listaGastos.length} gasto${listaGastos.length > 1 ? "s" : ""}`
       : "Sin gastos cargados";
-    const clsSaldo = saldo < 0 ? "resumen__item--saldo-neg" : "resumen__item--saldo";
-    const card = (num, titulo, sub, extraCls = "") => `<div class="resumen__item resumen__item--fijo ${extraCls}">
+    const card = (num, titulo, sub) => `<div class="resumen__item resumen__item--fijo">
       <span class="resumen__num">${num}</span>
       <span class="resumen__nombre">${titulo}</span>
       <span class="resumen__sub">${sub}</span>
     </div>`;
     caja.innerHTML =
       card(pesosDec(ingresos), `Ingresos · ${etqPeriodo}`, subIng) +
-      card(pesosDec(totalGastos), `Gastos · ${etqPeriodo}`, subGas) +
-      card((saldo < 0 ? "−" : "") + pesosDec(Math.abs(saldo)), "Saldo (Ingresos − Gastos)", saldo >= 0 ? "Caja positiva" : "Gastos mayores a ingresos", clsSaldo);
+      card(pesosDec(totalGastos), `Gastos · ${etqPeriodo}`, subGas);
   }
 
   function pintarMensual() {
@@ -168,7 +165,7 @@
     }
 
     if (!porMes.size) {
-      tbody.innerHTML = `<tr><td colspan="5" class="tenue">Sin ventas ni gastos registrados</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="4" class="tenue">Sin ventas ni gastos registrados</td></tr>`;
       tfoot.innerHTML = "";
       nota.textContent = "";
       return;
@@ -179,30 +176,25 @@
 
     tbody.innerHTML = meses.map(([ym, m]) => {
       totN += m.n; totIng += m.ingresos; totGas += m.gastos; totTeo += m.ingTeo;
-      const saldo = m.ingresos - m.gastos;
-      const saldoTxt = (saldo < 0 ? "−" : "") + pesosDec(Math.abs(saldo));
       return `<tr${periodo === ym ? ' class="elegida"' : ""}>
         <td><button type="button" class="fila-link" data-mes="${ym}" aria-pressed="${periodo === ym}">${nombreMes(ym)}</button></td>
         <td class="num">${m.n}</td>
         <td class="num">${pesosDec(m.ingresos)}</td>
         <td class="num">${m.gastos ? pesosDec(m.gastos) : `<span class="tenue">$ 0</span>`}</td>
-        <td class="num${saldo < 0 ? " ventas__queda-neg" : ""}">${saldoTxt}</td>
       </tr>`;
     }).join("");
 
-    const totSaldo = totIng - totGas;
     tfoot.innerHTML = `<tr>
       <td>Total</td>
       <td class="num">${totN}</td>
       <td class="num">${pesosDec(totIng)}</td>
       <td class="num">${pesosDec(totGas)}</td>
-      <td class="num${totSaldo < 0 ? " ventas__queda-neg" : ""}">${(totSaldo < 0 ? "−" : "") + pesosDec(Math.abs(totSaldo))}</td>
     </tr>`;
 
     const teoMes = periodo && porMes.has(periodo) ? porMes.get(periodo).ingTeo : totTeo;
     if (cliente) nota.textContent = "Con filtro de cliente sólo se muestran sus ventas (los gastos son del mes completo).";
-    else if (costosReceta && teoMes > 0) nota.textContent = `Flujo de caja real (Ingresos − Gastos) · Ref. costo teórico por recetas: ${pesosDec(Math.round(teoMes))}.`;
-    else nota.textContent = "Flujo de caja real: Ingresos − Gastos cargados.";
+    else if (costosReceta && teoMes > 0) nota.textContent = `Totales por separado · Ref. costo teórico por recetas: ${pesosDec(Math.round(teoMes))}.`;
+    else nota.textContent = "Ingresos y gastos registrados por separado.";
   }
 
   function pintarGastos() {
