@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="assets/icono-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Stock">
-  <link rel="stylesheet" href="css/stock.css?v=20261206">
+  <link rel="stylesheet" href="css/stock.css?v=20261208">
 </head>
 <body>
 
@@ -300,21 +300,83 @@
             Para guardar a quién se vendió falta un paso en Supabase: pegá la parte «CLIENTE» de supabase.sql en SQL Editor y tocá Run.
           </p>
 
+          <div class="resumen resumen--balance" id="ventas-balance" aria-live="polite"></div>
           <p class="ventas__total" id="ventas-total" aria-live="polite"></p>
 
           <section class="bloque ventas__mensual" aria-labelledby="t-por-mes">
             <div class="ventas__mensual-cab">
-              <h3 id="t-por-mes">Resumen por mes</h3>
+              <h3 id="t-por-mes">Ingresos y gastos por mes</h3>
               <span class="tenue ventas__mensual-nota" id="ventas-mensual-nota"></span>
             </div>
             <div class="tabla-caja tabla-caja--mensual">
               <table class="tabla tabla--mensual">
                 <thead>
-                  <tr><th>Mes</th><th class="num">Pizzas</th><th class="num">Facturado</th><th class="num">Ingredientes</th><th class="num">Queda</th></tr>
+                  <tr><th>Mes</th><th class="num">Unid.</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Saldo</th></tr>
                 </thead>
                 <tbody id="ventas-mensual"></tbody>
                 <tfoot id="ventas-mensual-total"></tfoot>
               </table>
+            </div>
+          </section>
+
+          <section class="bloque ventas__gastos" aria-labelledby="t-gastos">
+            <p class="aviso aviso--error" id="gastos-falta" hidden>
+              Falta crear la tabla de gastos en Supabase (SQL Editor → pegar la parte «GASTOS» de supabase.sql → Run).
+            </p>
+            <div class="gastos">
+              <form class="pp-form gastos-form" id="gastos-form" novalidate>
+                <h3 id="t-gastos">Cargar gasto</h3>
+                <div class="pp-form__fila">
+                  <label class="campo campo--linea">
+                    <span>Fecha</span>
+                    <input type="date" id="gasto-fecha" required>
+                  </label>
+                  <label class="campo campo--linea">
+                    <span>Categoría</span>
+                    <select id="gasto-categoria">
+                      <option>Insumos</option>
+                      <option>Empaque y etiquetas</option>
+                      <option>Servicios y fijos</option>
+                      <option>Envíos y fletes</option>
+                      <option>Publicidad</option>
+                      <option>Equipamiento</option>
+                      <option>Otros</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="pp-form__fila">
+                  <label class="campo campo--linea">
+                    <span>Concepto</span>
+                    <input id="gasto-concepto" maxlength="100" required placeholder="Ej. Mozzarella, bolsas, luz">
+                  </label>
+                  <label class="campo campo--linea">
+                    <span>Monto $</span>
+                    <input type="number" inputmode="decimal" min="1" step="100" id="gasto-monto" required placeholder="0">
+                  </label>
+                </div>
+                <label class="campo campo--linea">
+                  <span>Nota (opcional)</span>
+                  <input id="gasto-nota" maxlength="200" placeholder="Proveedor, comprobante o detalle">
+                </label>
+                <button class="btn btn--azul btn--ancho" type="submit" id="gasto-guardar">Guardar gasto</button>
+              </form>
+
+              <div class="gastos-lista">
+                <div class="pp-lista__cab">
+                  <h3 id="gastos-titulo">Gastos del mes</h3>
+                  <button type="button" class="btn-texto" id="gastos-csv">Descargar gastos</button>
+                </div>
+                <div class="gastos-cats" id="gastos-cats"></div>
+                <div class="tabla-caja">
+                  <table class="tabla tabla--gastos">
+                    <thead>
+                      <tr><th>Fecha</th><th>Concepto</th><th class="num">Monto</th><th class="col-acc"><span class="sr">Acciones</span></th></tr>
+                    </thead>
+                    <tbody id="gastos-filas"></tbody>
+                  </table>
+                  <div class="vacio" id="gastos-vacio" hidden><p>No hay gastos cargados en este período.</p></div>
+                </div>
+              </div>
             </div>
           </section>
 
@@ -522,16 +584,16 @@
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="js/config.js?v=20261206"></script>
-  <script src="js/variedades.js?v=20261206"></script>
-  <script src="js/datos.js?v=20261206"></script>
-  <script src="js/etiqueta.js?v=20261206"></script>
-  <script src="js/app.js?v=20261206"></script>
-  <script src="js/venta.js?v=20261206"></script>
-  <script src="js/inicio.js?v=20261206"></script>
-  <script src="js/ventas.js?v=20261206"></script>
-  <script src="js/prepizzas.js?v=20261206"></script>
-  <script src="js/catalogo.js?v=20261206"></script>
-  <script src="js/costos.js?v=20261206"></script>
+  <script src="js/config.js?v=20261208"></script>
+  <script src="js/variedades.js?v=20261208"></script>
+  <script src="js/datos.js?v=20261208"></script>
+  <script src="js/etiqueta.js?v=20261208"></script>
+  <script src="js/app.js?v=20261208"></script>
+  <script src="js/venta.js?v=20261208"></script>
+  <script src="js/inicio.js?v=20261208"></script>
+  <script src="js/ventas.js?v=20261208"></script>
+  <script src="js/prepizzas.js?v=20261208"></script>
+  <script src="js/catalogo.js?v=20261208"></script>
+  <script src="js/costos.js?v=20261208"></script>
 </body>
 </html>

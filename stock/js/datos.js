@@ -92,6 +92,29 @@
         },
       },
 
+      /* Gastos mensuales: compras de insumos, empaque, servicios, etc. */
+      gastos: {
+        async listar() {
+          const filas = [];
+          for (let desde = 0; ; desde += 1000) {
+            const { data, error } = await sb.from("gastos").select("*")
+              .order("fecha", { ascending: false }).order("creado_el", { ascending: false }).range(desde, desde + 999);
+            if (error) throw Object.assign(new Error(error.message), { faltaTabla: /gastos/.test(error.message) || error.code === "PGRST205" });
+            filas.push(...data);
+            if (data.length < 1000) return filas;
+          }
+        },
+        async crear(g) {
+          const { data, error } = await sb.from("gastos").insert(g).select().single();
+          falla(error);
+          return data;
+        },
+        async eliminar(id) {
+          const { error } = await sb.from("gastos").delete().eq("id", id);
+          falla(error);
+        },
+      },
+
       /* Costos: el libro entero (pestañas con fórmulas) en una sola fila */
       costos: {
         async leer() {
@@ -141,7 +164,7 @@
 
   /* ---------- Modo prueba (este navegador) ---------- */
   function crearLocal() {
-    const K = { pizzas: "penitentia.stock.pizzas", usuario: "penitentia.stock.usuario", sesion: "penitentia.stock.sesion", eliminados: "penitentia.stock.eliminados", prepizzas: "penitentia.stock.prepizzas", costos: "penitentia.stock.costos", catalogo: "penitentia.stock.catalogo" };
+    const K = { pizzas: "penitentia.stock.pizzas", usuario: "penitentia.stock.usuario", sesion: "penitentia.stock.sesion", eliminados: "penitentia.stock.eliminados", prepizzas: "penitentia.stock.prepizzas", gastos: "penitentia.stock.gastos", costos: "penitentia.stock.costos", catalogo: "penitentia.stock.catalogo" };
     const leer = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
     const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
     const hash = async (texto) => {
@@ -202,6 +225,18 @@
           return nuevo;
         },
         async eliminar(id) { guardar(K.prepizzas, leer(K.prepizzas, []).filter(m => m.id !== id)); },
+      },
+
+      gastos: {
+        async listar() {
+          return leer(K.gastos, []).sort((x, y) => y.fecha.localeCompare(x.fecha) || y.creado_el.localeCompare(x.creado_el));
+        },
+        async crear(g) {
+          const nuevo = { id: crypto.randomUUID(), creado_el: new Date().toISOString(), nota: null, ...g };
+          guardar(K.gastos, [nuevo, ...leer(K.gastos, [])]);
+          return nuevo;
+        },
+        async eliminar(id) { guardar(K.gastos, leer(K.gastos, []).filter(x => x.id !== id)); },
       },
 
       costos: {

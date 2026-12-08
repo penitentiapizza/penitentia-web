@@ -1,9 +1,10 @@
 /* =========================================================
-   PENITENTIA · Ventas
-   Las pizzas vendidas: cuándo, a quién, por qué canal y a qué precio
-   (el publicado en la web al venderla). Por mes o todo, con resumen
-   mensual (facturado, costo de ingredientes y ganancia neta) y totales
-   por variedad y por cliente.
+   PENITENTIA · Ventas y Gastos
+   Control mensual de ingresos y gastos:
+     - Ventas de pizzas y prepizzas (cuándo, a quién, canal y precio)
+     - Gastos reales cargados por mes (insumos, empaque, servicios, etc.)
+     - Flujo de caja real por mes: Ingresos − Gastos = Saldo
+     - Referencia informativa de costo teórico de recetas (desde Costos)
    ========================================================= */
 
 (function () {
@@ -13,16 +14,43 @@
   const { esc, pesos, fechaAR, fechaLocal, avisar } = S;
   const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
   const nombreMes = ym => { const [a, m] = ym.split("-"); return `${MESES[+m - 1][0].toUpperCase()}${MESES[+m - 1].slice(1)} ${a}`; };
-  const clave = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
+  const clave = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  const pesosDec = n => "$ " + Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 
-  let periodo = S.hoyISO().slice(0, 7);   // "2026-11" o "" para todo
+  let periodo = S.hoyISO().slice(0, 7);   // "2026-12" o "" para todo
   let cliente = "";
   let editando = null;
 
-  /* Costos de ingredientes por receta (desde Costos) y catálogo (para enlazar variedad → receta) */
+  /* Gastos mensuales (tabla public.gastos) */
+  let gastos = [];
+  let gastosCargados = false;
+  let cargandoGastos = null;
+
+  /* Costos teóricos de ingredientes por receta (referencia desde Costos) */
   let costosReceta = null;   // null = sin cargar, {} = cargado
   let catalogoLista = [];
   let cargandoCostos = null;
+
+  async function cargarGastos(forzar = false) {
+    if (cargandoGastos && !forzar) return cargandoGastos;
+    if (gastosCargados && !forzar) return;
+    if (!D?.gastos?.listar) return;
+    cargandoGastos = (async () => {
+      try {
+        gastos = await D.gastos.listar();
+        gastosCargados = true;
+        $("#gastos-falta").hidden = true;
+      } catch (err) {
+        gastos = [];
+        $("#gastos-falta").hidden = !err.faltaTabla;
+        if (!err.faltaTabla) avisar("No se pudieron leer los gastos: " + err.message);
+      } finally {
+        cargandoGastos = null;
+        pintar();
+      }
+    })();
+    return cargandoGastos;
+  }
 
   async function asegurarCostos(forzar = false) {
     if (cargandoCostos && !forzar) return cargandoCostos;
@@ -69,10 +97,15 @@
   const filtrarCliente = lista => lista.filter(p => !cliente || (cliente === "—" ? !p.cliente : clave(p.cliente).includes(clave(cliente))));
   const delPeriodo = () => vendidas().filter(p => !periodo || fechaLocal(p.vendida_el).startsWith(periodo));
   const visibles = () => filtrarCliente(delPeriodo()).sort((a, b) => b.vendida_el.localeCompare(a.vendida_el));
+  const gastosDelPeriodo = () => gastos.filter(g => !periodo || String(g.fecha || "").startsWith(periodo));
 
   function pintarPeriodos() {
     const sel = $("#ventas-periodo");
-    const meses = [...new Set([S.hoyISO().slice(0, 7), ...vendidas().map(p => fechaLocal(p.vendida_el).slice(0, 7))])].sort().reverse();
+    const meses = [...new Set([
+      S.hoyISO().slice(0, 7),
+      ...vendidas().map(p => fechaLocal(p.vendida_el).slice(0, 7)),
+      ...gastos.map(g => String(g.fecha || "").slice(0, 7)).filter(Boolean),
+    ])].sort().reverse();
     sel.innerHTML = meses.map(ym => `<option value="${ym}">${nombreMes(ym)}</option>`).join("") + `<option value="">Todo</option>`;
     sel.value = periodo;
   }
@@ -83,84 +116,146 @@
     return [...g.entries()].sort((a, b) => b[1].n - a[1].n || b[1].total - a[1].total).map(([k, x]) => ({ k, nombre: nombre(k), ...x }));
   }
 
+  function pintarBalance(listaVentas, listaGastos) {
+    const caja = $("#ventas-balance");
+    const ingresos = listaVentas.reduce((a, p) => a + (p.precio_venta || 0), 0);
+    const totalGastos = listaGastos.reduce((a, g) => a + Number(g.monto || 0), 0);
+    const saldo = ingresos - totalGastos;
+    const etqPeriodo = periodo ? nombreMes(periodo) : "Total acumulado";
+    const subIng = listaVentas.length
+      ? `${listaVentas.length} unidad${listaVentas.length > 1 ? "es" : ""}${cliente ? " (filtrado)" : ""}`
+      : "Sin ventas";
+    const subGas = listaGastos.length
+      ? `${listaGastos.length} gasto${listaGastos.length > 1 ? "s" : ""}`
+      : "Sin gastos cargados";
+    const clsSaldo = saldo < 0 ? "resumen__item--saldo-neg" : "resumen__item--saldo";
+    const card = (num, titulo, sub, extraCls = "") => `<div class="resumen__item resumen__item--fijo ${extraCls}">
+      <span class="resumen__num">${num}</span>
+      <span class="resumen__nombre">${titulo}</span>
+      <span class="resumen__sub">${sub}</span>
+    </div>`;
+    caja.innerHTML =
+      card(pesosDec(ingresos), `Ingresos · ${etqPeriodo}`, subIng) +
+      card(pesosDec(totalGastos), `Gastos · ${etqPeriodo}`, subGas) +
+      card((saldo < 0 ? "−" : "") + pesosDec(Math.abs(saldo)), "Saldo (Ingresos − Gastos)", saldo >= 0 ? "Caja positiva" : "Gastos mayores a ingresos", clsSaldo);
+  }
+
   function pintarMensual() {
     const tbody = $("#ventas-mensual");
     const tfoot = $("#ventas-mensual-total");
     const nota = $("#ventas-mensual-nota");
-    const todas = filtrarCliente(vendidas());
-    if (!todas.length) {
-      tbody.innerHTML = `<tr><td colspan="5" class="tenue">Sin ventas registradas</td></tr>`;
+    const todasVentas = filtrarCliente(vendidas());
+    const porMes = new Map();
+    const asegurar = ym => {
+      if (!porMes.has(ym)) porMes.set(ym, { n: 0, ingresos: 0, gastos: 0, ingTeo: 0 });
+      return porMes.get(ym);
+    };
+
+    for (const p of todasVentas) {
+      const ym = fechaLocal(p.vendida_el).slice(0, 7);
+      const m = asegurar(ym);
+      m.n++;
+      m.ingresos += p.precio_venta || 0;
+      const c = costoIngredientesDe(p.variedad);
+      if (typeof c === "number") m.ingTeo += c;
+    }
+    if (!cliente) {
+      for (const g of gastos) {
+        const ym = String(g.fecha || "").slice(0, 7);
+        if (!ym) continue;
+        asegurar(ym).gastos += Number(g.monto || 0);
+      }
+    }
+
+    if (!porMes.size) {
+      tbody.innerHTML = `<tr><td colspan="5" class="tenue">Sin ventas ni gastos registrados</td></tr>`;
       tfoot.innerHTML = "";
       nota.textContent = "";
       return;
     }
 
-    const porMes = new Map();
-    let sinReceta = 0;
-    const hayCostos = costosReceta && Object.keys(costosReceta).length > 0;
-
-    for (const p of todas) {
-      const ym = fechaLocal(p.vendida_el).slice(0, 7);
-      const m = porMes.get(ym) || { n: 0, facturado: 0, ing: 0, conIng: 0, sinIng: 0 };
-      m.n++;
-      m.facturado += p.precio_venta || 0;
-      const c = costoIngredientesDe(p.variedad);
-      if (typeof c === "number") { m.ing += c; m.conIng++; }
-      else { m.sinIng++; if (hayCostos) sinReceta++; }
-      porMes.set(ym, m);
-    }
-
     const meses = [...porMes.entries()].sort((a, b) => b[0].localeCompare(a[0]));
-    let totN = 0, totFact = 0, totIng = 0, totConIng = 0;
+    let totN = 0, totIng = 0, totGas = 0, totTeo = 0;
 
     tbody.innerHTML = meses.map(([ym, m]) => {
-      totN += m.n; totFact += m.facturado; totIng += m.ing; totConIng += m.conIng;
-      const ingRed = Math.round(m.ing);
-      const queda = m.facturado - ingRed;
-      const ingTxt = !costosReceta ? "…" : (m.conIng ? pesos(ingRed) : "—");
-      const quedaTxt = !costosReceta ? "…" : (m.conIng ? pesos(queda) : "—");
-      const clsQueda = costosReceta && m.conIng && queda < 0 ? " num ventas__queda-neg" : " num";
+      totN += m.n; totIng += m.ingresos; totGas += m.gastos; totTeo += m.ingTeo;
+      const saldo = m.ingresos - m.gastos;
+      const saldoTxt = (saldo < 0 ? "−" : "") + pesosDec(Math.abs(saldo));
       return `<tr${periodo === ym ? ' class="elegida"' : ""}>
         <td><button type="button" class="fila-link" data-mes="${ym}" aria-pressed="${periodo === ym}">${nombreMes(ym)}</button></td>
         <td class="num">${m.n}</td>
-        <td class="num">${pesos(m.facturado)}</td>
-        <td class="num">${ingTxt}</td>
-        <td class="${clsQueda}">${quedaTxt}</td>
+        <td class="num">${pesosDec(m.ingresos)}</td>
+        <td class="num">${m.gastos ? pesosDec(m.gastos) : `<span class="tenue">$ 0</span>`}</td>
+        <td class="num${saldo < 0 ? " ventas__queda-neg" : ""}">${saldoTxt}</td>
       </tr>`;
     }).join("");
 
-    const totIngRed = Math.round(totIng);
-    const totQueda = totFact - totIngRed;
+    const totSaldo = totIng - totGas;
     tfoot.innerHTML = `<tr>
       <td>Total</td>
       <td class="num">${totN}</td>
-      <td class="num">${pesos(totFact)}</td>
-      <td class="num">${!costosReceta ? "…" : (totConIng ? pesos(totIngRed) : "—")}</td>
-      <td class="${costosReceta && totConIng && totQueda < 0 ? "num ventas__queda-neg" : "num"}">${!costosReceta ? "…" : (totConIng ? pesos(totQueda) : "—")}</td>
+      <td class="num">${pesosDec(totIng)}</td>
+      <td class="num">${pesosDec(totGas)}</td>
+      <td class="num${totSaldo < 0 ? " ventas__queda-neg" : ""}">${(totSaldo < 0 ? "−" : "") + pesosDec(Math.abs(totSaldo))}</td>
     </tr>`;
 
-    if (!costosReceta) nota.textContent = "Calculando costo de ingredientes…";
-    else if (!hayCostos) nota.textContent = "Cargá tu planilla en Costos para descontar ingredientes.";
-    else if (sinReceta) nota.textContent = `${sinReceta} pizza${sinReceta > 1 ? "s" : ""} sin receta coincidente en Costos.`;
-    else nota.textContent = "Según las recetas actuales en Costos.";
+    const teoMes = periodo && porMes.has(periodo) ? porMes.get(periodo).ingTeo : totTeo;
+    if (cliente) nota.textContent = "Con filtro de cliente sólo se muestran sus ventas (los gastos son del mes completo).";
+    else if (costosReceta && teoMes > 0) nota.textContent = `Flujo de caja real (Ingresos − Gastos) · Ref. costo teórico por recetas: ${pesosDec(Math.round(teoMes))}.`;
+    else nota.textContent = "Flujo de caja real: Ingresos − Gastos cargados.";
+  }
+
+  function pintarGastos() {
+    const lista = gastosDelPeriodo();
+    $("#gastos-titulo").textContent = periodo ? `Gastos de ${nombreMes(periodo).toLowerCase()}` : "Todos los gastos";
+
+    const porCat = new Map();
+    for (const g of lista) {
+      const cat = g.categoria || "Otros";
+      porCat.set(cat, (porCat.get(cat) || 0) + Number(g.monto || 0));
+    }
+    $("#gastos-cats").innerHTML = [...porCat.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([cat, total]) => `<span class="gastos-cat">${esc(cat)} <b>${pesosDec(total)}</b></span>`)
+      .join("");
+
+    $("#gastos-filas").innerHTML = lista.map(g => `<tr data-id="${g.id}">
+      <td class="col-fecha">${fechaAR(g.fecha)}</td>
+      <td class="col-concepto">
+        <b>${esc(g.concepto)}</b>
+        <span class="gasto__meta"><span class="gasto__cat">${esc(g.categoria || "Otros")}</span>${g.nota ? esc(g.nota) : ""}</span>
+      </td>
+      <td class="num col-monto">${pesosDec(g.monto)}</td>
+      <td class="col-acc">
+        <button type="button" class="btn-icono" data-gasto-borrar aria-label="Borrar gasto ${esc(g.concepto)}" title="Borrar gasto">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>
+        </button>
+      </td>
+    </tr>`).join("");
+    $("#gastos-vacio").hidden = lista.length > 0;
   }
 
   function pintar() {
     if ($("#ventas").hidden) return;
+    if (!gastosCargados && !cargandoGastos) cargarGastos();
     if (costosReceta === null && !cargandoCostos) asegurarCostos();
     pintarPeriodos();
     $("#ventas-falta").hidden = !S.faltan().includes("cliente");
     const base = delPeriodo();
     const lista = visibles();
+    const listaGastos = gastosDelPeriodo();
+
+    pintarBalance(lista, listaGastos);
 
     const cobrado = lista.reduce((a, p) => a + (p.precio_venta || 0), 0);
     const sinPrecio = lista.filter(p => !p.precio_venta).length;
     const nClientes = new Set(lista.map(p => p.cliente).filter(Boolean)).size;
     $("#ventas-total").innerHTML = lista.length
-      ? `<b>${lista.length}</b> pizza${lista.length > 1 ? "s" : ""} vendida${lista.length > 1 ? "s" : ""}${cobrado ? ` · <b>${pesos(cobrado)}</b>` : ""}${nClientes ? ` · ${nClientes} cliente${nClientes > 1 ? "s" : ""}` : ""}${sinPrecio ? ` <span class="tenue">(${sinPrecio} sin precio)</span>` : ""}`
+      ? `<b>${lista.length}</b> unidad${lista.length > 1 ? "es" : ""} vendida${lista.length > 1 ? "s" : ""}${cobrado ? ` · <b>${pesos(cobrado)}</b>` : ""}${nClientes ? ` · ${nClientes} cliente${nClientes > 1 ? "s" : ""}` : ""}${sinPrecio ? ` <span class="tenue">(${sinPrecio} sin precio)</span>` : ""}`
       : "";
 
     pintarMensual();
+    pintarGastos();
 
     const fila = (nombre, x, attrs = "") => `<tr${attrs}><td>${nombre}</td><td class="num">${x.n}</td><td class="num">${x.total ? pesos(x.total) : ""}</td></tr>`;
     $("#ventas-variedad").innerHTML = corte(lista, p => p.variedad, k => esc(S.porId[k]?.nombre ?? k)).map(x => fila(x.nombre, x)).join("")
@@ -183,7 +278,7 @@
         <td class="col-cliente">${celdaCliente}</td>
         <td class="col-canal">${p.canal ? esc(p.canal) : `<span class="tenue">—</span>`}</td>
         <td class="num col-precio">${p.precio_venta ? pesos(p.precio_venta) : `<span class="tenue">—</span>`}</td>
-        <td class="col-acc"><button type="button" class="btn-fila btn-fila--suave" data-accion="anular" title="La pizza vuelve al freezer">Anular</button></td>
+        <td class="col-acc"><button type="button" class="btn-fila btn-fila--suave" data-accion="anular" title="La unidad vuelve al freezer">Anular</button></td>
       </tr>`;
     }).join("");
     const vacio = $("#ventas-vacio");
@@ -204,7 +299,66 @@
     catch (e) { avisar("No se guardó el cliente: " + e.message); pintar(); }
   }
 
-  /* ---------- Eventos ---------- */
+  /* ---------- Eventos: Gastos ---------- */
+  $("#gastos-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const fecha = $("#gasto-fecha").value || S.hoyISO();
+    const categoria = $("#gasto-categoria").value || "Insumos";
+    const concepto = $("#gasto-concepto").value.trim().replace(/\s+/g, " ");
+    const monto = Math.round(parseFloat($("#gasto-monto").value) * 100) / 100;
+    const nota = $("#gasto-nota").value.trim() || null;
+
+    if (!concepto) { avisar("Escribí el concepto del gasto."); $("#gasto-concepto").focus(); return; }
+    if (!Number.isFinite(monto) || monto <= 0) { avisar("Escribí un monto mayor a 0."); $("#gasto-monto").focus(); return; }
+
+    const btn = $("#gasto-guardar");
+    btn.disabled = true; btn.classList.add("cargando");
+    try {
+      const nuevo = await D.gastos.crear({ fecha, categoria, concepto, monto, nota });
+      gastos = [nuevo, ...gastos].sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.creado_el || "").localeCompare(String(a.creado_el || "")));
+      if (periodo && !fecha.startsWith(periodo)) periodo = fecha.slice(0, 7);
+      $("#gasto-concepto").value = "";
+      $("#gasto-monto").value = "";
+      $("#gasto-nota").value = "";
+      pintar();
+      avisar(`Gasto guardado: ${concepto} · ${pesosDec(monto)}`);
+    } catch (err) {
+      if (err.faltaTabla || /gastos/.test(err.message)) $("#gastos-falta").hidden = false;
+      avisar("No se guardó el gasto: " + err.message);
+    } finally {
+      btn.disabled = false; btn.classList.remove("cargando");
+    }
+  });
+
+  $("#gastos-filas").addEventListener("click", async e => {
+    if (!e.target.closest("[data-gasto-borrar]")) return;
+    const id = e.target.closest("tr").dataset.id;
+    const g = gastos.find(x => x.id === id);
+    if (!g || !window.confirm(`¿Borrar este gasto?\n\n${g.concepto} · ${pesosDec(g.monto)} (${fechaAR(g.fecha)}).`)) return;
+    try {
+      await D.gastos.eliminar(id);
+      gastos = gastos.filter(x => x.id !== id);
+      pintar();
+      avisar("Gasto borrado");
+    } catch (err) { avisar("No se pudo borrar: " + err.message); }
+  });
+
+  $("#gastos-csv").addEventListener("click", () => {
+    const lista = gastosDelPeriodo().slice().reverse();
+    if (!lista.length) return avisar("No hay gastos para descargar.");
+    const dec = n => (n == null ? "" : String(n).replace(".", ","));
+    const celda = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const filas = [["Fecha", "Categoría", "Concepto", "Monto", "Nota"]]
+      .concat(lista.map(g => [fechaAR(g.fecha), g.categoria, g.concepto, dec(g.monto), g.nota]));
+    const csv = "\uFEFF" + filas.map(f => f.map(celda).join(";")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `Gastos ${periodo ? nombreMes(periodo) : "todo"}.csv`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  /* ---------- Eventos: Ventas ---------- */
   $("#ventas-periodo").addEventListener("change", e => { periodo = e.target.value; pintar(); });
   $("#ventas-cliente").addEventListener("input", e => { cliente = e.target.value.trim(); pintar(); });
   $("#ventas-mensual").addEventListener("click", e => {
@@ -231,9 +385,7 @@
     if (b.dataset.accion === "cliente") { editando = id; pintar(); return; }
     if (b.dataset.accion === "anular") {
       const p = S.pizzas().find(x => x.id === id);
-      if (!window.confirm(`¿Anular la venta de ${p.codigo}${p.cliente ? " a " + p.cliente : ""}?
-
-La pizza vuelve al freezer.`)) return;
+      if (!window.confirm(`¿Anular la venta de ${p.codigo}${p.cliente ? " a " + p.cliente : ""}?\n\nLa unidad vuelve al freezer.`)) return;
       await S.cambiarEstado([id], "stock");
     }
   });
@@ -246,7 +398,7 @@ La pizza vuelve al freezer.`)) return;
     if (e.target.matches("[data-editar]") && editando) guardarCliente(e.target.closest("tr").dataset.id, e.target.value);
   });
 
-  /* Descargar para Excel (CSV con ; y coma decimal) */
+  /* Descargar ventas para Excel (CSV con ; y coma decimal) */
   $("#ventas-csv").addEventListener("click", () => {
     const lista = visibles().slice().reverse();
     if (!lista.length) return avisar("No hay ventas para descargar.");
@@ -261,8 +413,13 @@ La pizza vuelve al freezer.`)) return;
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 
+  $("#gasto-fecha").value = S.hoyISO();
+  $("#gasto-fecha").max = S.hoyISO();
+
+  document.addEventListener("stock:sesion", () => { $("#gasto-fecha").value = S.hoyISO(); cargarGastos(true); });
+  document.addEventListener("stock:salir", () => { gastos = []; gastosCargados = false; pintar(); });
   document.addEventListener("stock:datos", pintar);
   document.addEventListener("stock:costos", () => { if (!$("#ventas").hidden) asegurarCostos(true); else costosReceta = null; });
-  document.addEventListener("stock:vista", e => { if (e.detail === "ventas") { asegurarCostos(); pintar(); } });
+  document.addEventListener("stock:vista", e => { if (e.detail === "ventas") { cargarGastos(); asegurarCostos(); pintar(); } });
   pintar();
 })();

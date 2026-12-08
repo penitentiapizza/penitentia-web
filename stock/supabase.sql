@@ -235,3 +235,34 @@ alter table public.pizzas add constraint pizzas_estado_check
 
 alter table public.pizzas add column if not exists cliente text;
 alter table public.prepizzas_movimientos add column if not exists cliente text;
+
+
+-- =========================================================
+-- GASTOS (agregado el 08/12/2026)
+-- Gastos reales cargados por mes (insumos, empaque, servicios,
+-- envíos, etc.) para cruzar contra las ventas en Ingresos − Gastos.
+-- Sólo visibles y editables con usuario.
+-- =========================================================
+
+create table if not exists public.gastos (
+  id          uuid primary key default gen_random_uuid(),
+  fecha       date not null default current_date,
+  concepto    text not null check (length(trim(concepto)) > 0),
+  categoria   text not null default 'Insumos',
+  monto       numeric(12, 2) not null check (monto > 0),
+  nota        text,
+  creado_el   timestamptz not null default now(),
+  creado_por  uuid default auth.uid()
+);
+
+create index if not exists gastos_fecha_idx on public.gastos (fecha desc);
+
+alter table public.gastos enable row level security;
+
+drop policy if exists "Equipo Penitentia" on public.gastos;
+create policy "Equipo Penitentia" on public.gastos
+  for all to authenticated
+  using (true) with check (true);
+
+revoke all on public.gastos from anon;
+grant select, insert, update, delete on public.gastos to authenticated;

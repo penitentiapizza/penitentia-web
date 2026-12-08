@@ -572,6 +572,28 @@ main { padding: clamp(28px, 4vw, 52px) 0 140px; }
 .ventas__mensual-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .ventas__mensual-cab h3 { margin: 0; }
 .ventas__mensual-nota { font-size: 13px; }
+.resumen--balance { grid-template-columns: repeat(3, 1fr); margin-bottom: 22px; }
+.resumen--balance .resumen__item--saldo { background: var(--azul); color: var(--blanco); }
+.resumen--balance .resumen__item--saldo-neg { background: #b42318; color: var(--blanco); }
+.resumen--balance .resumen__sub { margin-top: 4px; font-size: 12px; opacity: .75; }
+.ventas__gastos { margin-bottom: 30px; }
+#gastos-falta { margin-bottom: 16px; }
+.gastos { display: grid; grid-template-columns: minmax(300px, 390px) 1fr; gap: 24px; align-items: start; }
+.gastos-lista { min-width: 0; }
+.gastos-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.gastos-cats:empty { display: none; }
+.gastos-cat {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 99px;
+  background: var(--azul-06); font-size: 12.5px; color: var(--azul-70);
+}
+.gastos-cat b { color: var(--azul); }
+.tabla--gastos .col-fecha { white-space: nowrap; font-weight: 700; }
+.tabla--gastos .col-monto { font-weight: 700; }
+.gasto__meta { display: block; margin-top: 2px; font-size: 13px; color: var(--azul-70); }
+.gasto__cat {
+  display: inline-block; padding: 1px 8px; margin-right: 6px; border-radius: 99px;
+  background: var(--azul-06); color: var(--azul); font-size: 11.5px; font-weight: 700;
+}
 .tabla-caja--mensual { overflow-x: auto; }
 .tabla--mensual tfoot td { border-top: 2px solid var(--azul); font-weight: 700; }
 .tabla--mensual tr.elegida td { background: var(--azul-08); }
@@ -588,7 +610,11 @@ main { padding: clamp(28px, 4vw, 52px) 0 140px; }
 .tabla--ventas tr:hover .col-cliente .btn-icono, .tabla--ventas .col-cliente .btn-icono:focus-visible { opacity: 1; }
 .ventas__editar { width: 100%; min-width: 150px; min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1.5px solid var(--azul); box-shadow: 0 0 0 3px var(--azul-12); }
 .ventas__editar:focus { outline: none; }
+@media (max-width: 980px) {
+  .gastos { grid-template-columns: 1fr; }
+}
 @media (max-width: 760px) {
+  .resumen--balance { grid-template-columns: 1fr; }
   .ventas__cortes { grid-template-columns: 1fr; }
   .ventas__filtros { width: 100%; }
   .ventas__filtros .campo { flex: 1; }
@@ -621,6 +647,12 @@ main { padding: clamp(28px, 4vw, 52px) 0 140px; }
   .tabla--ventas .col-fecha { grid-area: fecha; font-size: 13px; color: var(--azul-70); }
   .tabla--ventas .col-canal { display: none !important; }
   .tabla--ventas .col-acc { grid-area: acc; align-self: center; }
+  /* Gastos: ficha compacta en celular */
+  .tabla--gastos tr { grid-template-columns: 1fr auto 44px; grid-template-areas: "concepto monto acc" "fecha monto acc"; gap: 3px 10px; }
+  .tabla--gastos .col-concepto { grid-area: concepto; }
+  .tabla--gastos .col-fecha { grid-area: fecha; font-size: 13px; font-weight: 400; color: var(--azul-70); }
+  .tabla--gastos .col-monto { grid-area: monto; align-self: center; font-size: 16px; }
+  .tabla--gastos .col-acc { grid-area: acc; align-self: center; }
 }
 
 /* ---------- Prepizzas ---------- */
