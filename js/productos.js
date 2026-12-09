@@ -56,7 +56,7 @@ window.PENITENTIA_PRODUCTOS = [
     id: "jamon-y-morron",
     nombre: "Jamón y morrón",
     descripcion: "Salsa de tomate, mozzarella, jamón cocido y morrón.",
-    precio: 11000,
+    precio: 11200,
     foto: "img/p-jamon-800.webp",
     disponible: true
   },
@@ -72,7 +72,7 @@ window.PENITENTIA_PRODUCTOS = [
     id: "tropical",
     nombre: "Tropical",
     descripcion: "Salsa de tomate, mozzarella, ananá y jamón cocido.",
-    precio: 13300,
+    precio: 13700,
     foto: "img/p-tropical-800.webp",
     disponible: true
   },
@@ -88,7 +88,7 @@ window.PENITENTIA_PRODUCTOS = [
     id: "lomo-ahumado",
     nombre: "Lomo Ahumado",
     descripcion: "Salsa de tomate, mozzarella y lomo ahumado.",
-    precio: 12000,
+    precio: 11200,
     foto: "",
     disponible: true
   }
