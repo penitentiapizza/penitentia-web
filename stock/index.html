@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="assets/icono-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Stock">
-  <link rel="stylesheet" href="css/stock.css?v=20261208c">
+  <link rel="stylesheet" href="css/stock.css?v=20261209">
 </head>
 <body>
 
@@ -344,6 +344,12 @@
                     </select>
                   </label>
                 </div>
+                <label class="campo campo--linea">
+                  <span>Actualizar en Precios Insumos (opcional)</span>
+                  <select id="gasto-insumo">
+                    <option value="">No actualizar Precios Insumos</option>
+                  </select>
+                </label>
                 <div class="pp-form__fila">
                   <label class="campo campo--linea">
                     <span>Concepto</span>
@@ -351,8 +357,33 @@
                   </label>
                   <label class="campo campo--linea">
                     <span>Monto $</span>
-                    <input type="number" inputmode="decimal" min="1" step="100" id="gasto-monto" required placeholder="0">
+                    <input type="text" inputmode="decimal" id="gasto-monto" required placeholder="0" autocomplete="off">
                   </label>
+                </div>
+                <div class="gasto-insumo-extra" id="gasto-insumo-extra" hidden>
+                  <div class="pp-form__fila" id="gasto-insumo-nuevo" hidden>
+                    <label class="campo campo--linea">
+                      <span>Unidad</span>
+                      <input id="gasto-insumo-unidad" list="gasto-unidades" value="Kg" maxlength="24" placeholder="Kg">
+                    </label>
+                    <label class="campo campo--linea">
+                      <span>Sección</span>
+                      <select id="gasto-insumo-seccion"></select>
+                    </label>
+                  </div>
+                  <label class="campo campo--linea">
+                    <span id="gasto-cantidad-label">Peso (Kg)</span>
+                    <input type="text" inputmode="decimal" id="gasto-cantidad" placeholder="Ej. 2,5" autocomplete="off">
+                  </label>
+                  <p class="gasto-precio-calc" id="gasto-precio-calc" aria-live="polite"></p>
+                  <datalist id="gasto-unidades">
+                    <option value="Kg"></option>
+                    <option value="L"></option>
+                    <option value="Unidad"></option>
+                    <option value="Pack x 3"></option>
+                    <option value="Bidón 5 L"></option>
+                    <option value="Rollo"></option>
+                  </datalist>
                 </div>
                 <label class="campo campo--linea">
                   <span>Nota (opcional)</span>
@@ -584,16 +615,16 @@
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="js/config.js?v=20261208c"></script>
-  <script src="js/variedades.js?v=20261208c"></script>
-  <script src="js/datos.js?v=20261208c"></script>
-  <script src="js/etiqueta.js?v=20261208c"></script>
-  <script src="js/app.js?v=20261208c"></script>
-  <script src="js/venta.js?v=20261208c"></script>
-  <script src="js/inicio.js?v=20261208c"></script>
-  <script src="js/ventas.js?v=20261208c"></script>
-  <script src="js/prepizzas.js?v=20261208c"></script>
-  <script src="js/catalogo.js?v=20261208c"></script>
-  <script src="js/costos.js?v=20261208c"></script>
+  <script src="js/config.js?v=20261209"></script>
+  <script src="js/variedades.js?v=20261209"></script>
+  <script src="js/datos.js?v=20261209"></script>
+  <script src="js/etiqueta.js?v=20261209"></script>
+  <script src="js/app.js?v=20261209"></script>
+  <script src="js/venta.js?v=20261209"></script>
+  <script src="js/inicio.js?v=20261209"></script>
+  <script src="js/ventas.js?v=20261209"></script>
+  <script src="js/prepizzas.js?v=20261209"></script>
+  <script src="js/catalogo.js?v=20261209"></script>
+  <script src="js/costos.js?v=20261209"></script>
 </body>
 </html>

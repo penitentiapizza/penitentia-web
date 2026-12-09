@@ -594,6 +594,15 @@ main { padding: clamp(28px, 4vw, 52px) 0 140px; }
 .ventas__gastos { margin-bottom: 30px; }
 #gastos-falta { margin-bottom: 16px; }
 .gastos { display: grid; grid-template-columns: minmax(300px, 390px) 1fr; gap: 24px; align-items: start; }
+.gasto-insumo-extra {
+  display: flex; flex-direction: column; gap: 12px; padding: 12px 14px;
+  border-radius: var(--radio); background: var(--blanco); border: 1.5px solid var(--azul-12);
+}
+.gasto-insumo-extra[hidden] { display: none; }
+.gasto-precio-calc { font-size: 13px; line-height: 1.4; color: var(--azul-70); }
+.gasto-precio-calc:empty { display: none; }
+.gasto-precio-calc b { color: var(--azul); }
+.gasto-precio-antes { color: var(--azul-55); }
 .gastos-lista { min-width: 0; }
 .gastos-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .gastos-cats:empty { display: none; }

@@ -21,6 +21,15 @@
     const dec = Math.abs(v - Math.trunc(v)) > 0.001 ? 2 : 0;
     return "$ " + v.toLocaleString("es-AR", { minimumFractionDigits: dec, maximumFractionDigits: 2 });
   };
+  const parseNumeroEs = (txt, permitirMiles = true) => {
+    const s = String(txt ?? "").trim().replace(/[$\s]/g, "");
+    if (!s) return NaN;
+    let limpio = s;
+    if (s.includes(",")) limpio = s.replace(/\./g, "").replace(",", ".");
+    else if (permitirMiles && /^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) limpio = s.replace(/\./g, "");
+    const n = Number(limpio);
+    return Number.isFinite(n) ? n : NaN;
+  };
   const CAJA_DEF = { saldo: 260349.27, desde: "2026-12-08T23:55:00.000Z" };
 
   let periodo = S.hoyISO().slice(0, 7);   // "2026-12" o "" para todo
@@ -37,9 +46,12 @@
   let gastosCargados = false;
   let cargandoGastos = null;
 
-  /* Costos teóricos de ingredientes por receta (referencia desde Costos) */
+  /* Costos teóricos de ingredientes por receta e insumos (referencia desde Costos) */
   let costosReceta = null;   // null = sin cargar, {} = cargado
   let catalogoLista = [];
+  let insumosCostos = [];
+  let seccionesCostos = [];
+  let conceptoAuto = "";
   let cargandoCostos = null;
 
   async function cargarCaja(forzar = false) {
@@ -85,12 +97,18 @@
     if (!window.COSTOS?.costosPorReceta) return;
     cargandoCostos = (async () => {
       try {
-        const [recetas, cat] = await Promise.all([
+        const [recetas, cat, datosIns] = await Promise.all([
           window.COSTOS.costosPorReceta(),
           D?.catalogo?.listar ? D.catalogo.listar().catch(() => []) : Promise.resolve([]),
+          window.COSTOS.listarInsumos ? window.COSTOS.listarInsumos().catch(() => null) : Promise.resolve(null),
         ]);
         costosReceta = recetas || {};
         catalogoLista = Array.isArray(cat) ? cat : [];
+        if (datosIns) {
+          insumosCostos = datosIns.insumos || [];
+          seccionesCostos = datosIns.secciones || [];
+          pintarSelectorInsumos();
+        }
       } catch {
         costosReceta = {};
       } finally {
@@ -99,6 +117,88 @@
       }
     })();
     return cargandoCostos;
+  }
+
+  function pintarSelectorInsumos() {
+    const sel = $("#gasto-insumo");
+    if (!sel) return;
+    const actual = sel.value;
+    const tituloSec = s => (s ? s[0] + s.slice(1).toLowerCase() : "Insumos");
+    const porSec = new Map();
+    for (const i of insumosCostos) {
+      const sec = i.seccion || "INGREDIENTES";
+      if (!porSec.has(sec)) porSec.set(sec, []);
+      porSec.get(sec).push(i);
+    }
+    let html = `<option value="">No actualizar Precios Insumos</option>`;
+    for (const [sec, items] of porSec.entries()) {
+      html += `<optgroup label="${esc(tituloSec(sec))}">` +
+        items.map(i => `<option value="${esc(i.nombre)}">${esc(i.nombre)} (${esc(i.unidad)})</option>`).join("") +
+        `</optgroup>`;
+    }
+    if (seccionesCostos.length || insumosCostos.length) {
+      html += `<option value="__nuevo__">+ Agregar insumo nuevo…</option>`;
+    }
+    sel.innerHTML = html;
+    if (actual && [...sel.options].some(o => o.value === actual)) sel.value = actual;
+
+    const selSec = $("#gasto-insumo-seccion");
+    if (selSec && seccionesCostos.length) {
+      const secAct = selSec.value;
+      selSec.innerHTML = seccionesCostos.map(s => `<option value="${esc(s)}">${esc(tituloSec(s))}</option>`).join("");
+      if (secAct && seccionesCostos.includes(secAct)) selSec.value = secAct;
+      else {
+        const ing = seccionesCostos.find(s => /INGREDIENTE/i.test(s));
+        if (ing) selSec.value = ing;
+      }
+    }
+    actualizarVistaInsumo();
+  }
+
+  function unidadSeleccionada() {
+    const val = $("#gasto-insumo").value;
+    if (val === "__nuevo__") return $("#gasto-insumo-unidad").value.trim() || "Kg";
+    const ins = insumosCostos.find(x => x.nombre === val);
+    return ins?.unidad || "Kg";
+  }
+
+  function actualizarVistaInsumo() {
+    const sel = $("#gasto-insumo");
+    if (!sel) return;
+    const val = sel.value;
+    const extra = $("#gasto-insumo-extra");
+    const nuevo = $("#gasto-insumo-nuevo");
+    const calc = $("#gasto-precio-calc");
+    const btn = $("#gasto-guardar");
+    extra.hidden = !val;
+    nuevo.hidden = val !== "__nuevo__";
+    btn.textContent = val ? "Guardar gasto y actualizar insumo" : "Guardar gasto";
+    if (!val) { calc.innerHTML = ""; return; }
+
+    const unidad = unidadSeleccionada();
+    const esKg = /^kg$/i.test(unidad);
+    $("#gasto-cantidad-label").textContent = esKg ? "Peso (Kg)" : `Cantidad (${unidad})`;
+    $("#gasto-cantidad").placeholder = esKg ? "Ej. 2,5" : "Ej. 1";
+
+    const monto = parseNumeroEs($("#gasto-monto").value, true);
+    const cant = parseNumeroEs($("#gasto-cantidad").value, false);
+    const ins = val === "__nuevo__" ? null : insumosCostos.find(x => x.nombre === val);
+
+    if (Number.isFinite(monto) && monto > 0 && Number.isFinite(cant) && cant > 0) {
+      const unit = Math.round((monto / cant) * 100) / 100;
+      if (val === "__nuevo__") {
+        calc.innerHTML = `Se agregará a Precios Insumos a <b>${pesosExactos(unit)} / ${esc(unidad)}</b>`;
+      } else {
+        const antes = ins?.precio != null ? ` <span class="gasto-precio-antes">(antes ${pesosExactos(ins.precio)})</span>` : "";
+        calc.innerHTML = `Precio en Costos: <b>${pesosExactos(unit)} / ${esc(unidad)}</b>${antes}`;
+      }
+    } else if (ins?.precio != null) {
+      calc.innerHTML = `Precio actual: <b>${pesosExactos(ins.precio)} / ${esc(unidad)}</b> · Cargá monto y ${esKg ? "peso en Kg" : "cantidad"} para actualizarlo.`;
+    } else {
+      calc.innerHTML = val === "__nuevo__"
+        ? `Escribí el nombre en Concepto, el monto y ${esKg ? "el peso en Kg" : "la cantidad"} para agregarlo a Precios Insumos.`
+        : `Cargá monto y ${esKg ? "peso en Kg" : "cantidad"} para calcular el precio por ${esc(unidad)}.`;
+    }
   }
 
   function costoIngredientesDe(variedadId) {
@@ -382,28 +482,93 @@
   });
 
   /* ---------- Eventos: Gastos ---------- */
+  $("#gasto-insumo").addEventListener("change", () => {
+    const val = $("#gasto-insumo").value;
+    const inpCon = $("#gasto-concepto");
+    const cur = inpCon.value.trim();
+    if (val && val !== "__nuevo__") {
+      if (!cur || cur === conceptoAuto) { inpCon.value = val; conceptoAuto = val; }
+      actualizarVistaInsumo();
+      if (!$("#gasto-monto").value.trim()) $("#gasto-monto").focus();
+      else $("#gasto-cantidad").focus();
+    } else {
+      if (cur === conceptoAuto) inpCon.value = "";
+      conceptoAuto = "";
+      actualizarVistaInsumo();
+      if (val === "__nuevo__" && !inpCon.value.trim()) inpCon.focus();
+    }
+  });
+  $("#gasto-monto").addEventListener("input", actualizarVistaInsumo);
+  $("#gasto-cantidad").addEventListener("input", actualizarVistaInsumo);
+  $("#gasto-insumo-unidad").addEventListener("input", actualizarVistaInsumo);
+
   $("#gastos-form").addEventListener("submit", async e => {
     e.preventDefault();
     const fecha = $("#gasto-fecha").value || S.hoyISO();
     const categoria = $("#gasto-categoria").value || "Insumos";
     const concepto = $("#gasto-concepto").value.trim().replace(/\s+/g, " ");
-    const monto = Math.round(parseFloat($("#gasto-monto").value) * 100) / 100;
+    const monto = Math.round(parseNumeroEs($("#gasto-monto").value, true) * 100) / 100;
     const nota = $("#gasto-nota").value.trim() || null;
+    const insumoSel = $("#gasto-insumo").value;
 
     if (!concepto) { avisar("Escribí el concepto del gasto."); $("#gasto-concepto").focus(); return; }
     if (!Number.isFinite(monto) || monto <= 0) { avisar("Escribí un monto mayor a 0."); $("#gasto-monto").focus(); return; }
 
+    let cant = null, unidad = "Kg", precioUnitario = null, notaFinal = nota;
+    if (insumoSel) {
+      cant = parseNumeroEs($("#gasto-cantidad").value, false);
+      unidad = unidadSeleccionada();
+      const esKg = /^kg$/i.test(unidad);
+      if (!Number.isFinite(cant) || cant <= 0) {
+        avisar(esKg ? "Escribí el peso en Kg (por ejemplo 2,5)." : `Escribí la cantidad en ${unidad} (mayor a 0).`);
+        $("#gasto-cantidad").focus();
+        return;
+      }
+      precioUnitario = Math.round((monto / cant) * 100) / 100;
+      if (!Number.isFinite(precioUnitario) || precioUnitario <= 0) {
+        avisar("Revisá el monto y la cantidad para calcular el precio unitario.");
+        $("#gasto-cantidad").focus();
+        return;
+      }
+      const cantTxt = cant.toLocaleString("es-AR", { maximumFractionDigits: 3 });
+      const detalleInsumo = `${cantTxt} ${unidad} (${pesosExactos(precioUnitario)}/${unidad})`;
+      notaFinal = nota ? `${detalleInsumo} · ${nota}` : detalleInsumo;
+    }
+
     const btn = $("#gasto-guardar");
     btn.disabled = true; btn.classList.add("cargando");
     try {
-      const nuevo = await D.gastos.crear({ fecha, categoria, concepto, monto, nota });
+      const nuevo = await D.gastos.crear({ fecha, categoria, concepto, monto, nota: notaFinal });
       gastos = [nuevo, ...gastos].sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.creado_el || "").localeCompare(String(a.creado_el || "")));
       if (periodo && !fecha.startsWith(periodo)) periodo = fecha.slice(0, 7);
+
+      let msg = `Gasto guardado: ${concepto} · ${pesosDec(monto)}`;
+      if (insumoSel && window.COSTOS?.actualizarPrecioInsumo) {
+        try {
+          const res = await window.COSTOS.actualizarPrecioInsumo({
+            nombre: insumoSel === "__nuevo__" ? concepto : insumoSel,
+            precioUnitario,
+            unidad,
+            seccion: $("#gasto-insumo-seccion").value || "INGREDIENTES",
+            crearSiNoExiste: insumoSel === "__nuevo__",
+          });
+          msg = res.accion === "creado"
+            ? `Gasto guardado y «${res.nombre}» agregado a Precios Insumos (${pesosExactos(res.nuevo)}/${res.unidad}).`
+            : `Gasto guardado · ${res.nombre} actualizado a ${pesosExactos(res.nuevo)}/${res.unidad} en Costos.`;
+        } catch (errCostos) {
+          msg = `Gasto guardado, pero no se actualizó Precios Insumos: ${errCostos.message}`;
+        }
+      }
+
       $("#gasto-concepto").value = "";
       $("#gasto-monto").value = "";
       $("#gasto-nota").value = "";
+      $("#gasto-cantidad").value = "";
+      $("#gasto-insumo").value = "";
+      conceptoAuto = "";
+      actualizarVistaInsumo();
       pintar();
-      avisar(`Gasto guardado: ${concepto} · ${pesosDec(monto)}`);
+      avisar(msg);
     } catch (err) {
       if (err.faltaTabla || /gastos/.test(err.message)) $("#gastos-falta").hidden = false;
       avisar("No se guardó el gasto: " + err.message);
@@ -499,7 +664,13 @@
   $("#gasto-fecha").max = S.hoyISO();
 
   document.addEventListener("stock:sesion", () => { $("#gasto-fecha").value = S.hoyISO(); cargarCaja(true); cargarGastos(true); });
-  document.addEventListener("stock:salir", () => { gastos = []; gastosCargados = false; caja = { ...CAJA_DEF }; cajaCargada = false; editandoCaja = false; pintar(); });
+  document.addEventListener("stock:salir", () => {
+    gastos = []; gastosCargados = false;
+    caja = { ...CAJA_DEF }; cajaCargada = false; editandoCaja = false;
+    costosReceta = null; insumosCostos = []; seccionesCostos = []; conceptoAuto = "";
+    pintarSelectorInsumos();
+    pintar();
+  });
   document.addEventListener("stock:datos", pintar);
   document.addEventListener("stock:costos", () => { if (!$("#ventas").hidden) asegurarCostos(true); else costosReceta = null; });
   document.addEventListener("stock:vista", e => { if (e.detail === "ventas") { cargarCaja(); cargarGastos(); asegurarCostos(); pintar(); } });

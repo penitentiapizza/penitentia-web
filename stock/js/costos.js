@@ -363,7 +363,7 @@
     clearTimeout(tGuardar);
     tGuardar = setTimeout(guardarYa, 900);
   }
-  async function guardarYa() {
+  async function guardarYa(relanzar = false) {
     clearTimeout(tGuardar);
     try {
       const { actualizado_el, ...datos } = modelo;
@@ -372,7 +372,8 @@
       document.dispatchEvent(new CustomEvent("stock:costos"));
     } catch (e) {
       estado("Sin guardar", "error");
-      avisar("No se guardó: " + e.message, { texto: "Reintentar", fn: guardarYa });
+      if (relanzar) throw e;
+      avisar("No se guardó: " + e.message, { texto: "Reintentar", fn: () => guardarYa() });
       return;
     }
     publicarPrecios();
@@ -464,6 +465,59 @@
           noComestibles: todos.filter(esNoComestible),
         };
       });
+    },
+    async listarInsumos() {
+      await abrir();
+      if (!modelo) return { insumos: [], secciones: [] };
+      const h = hojaModelo("Precios Insumos");
+      if (!h) return { insumos: [], secciones: [] };
+      const secciones = seccionesInsumos(h).map(s => s.nombre);
+      const insumos = insumosExistentes().map(i => {
+        const p = valor("Precios Insumos", i.fila, 2);
+        return {
+          nombre: i.nombre,
+          unidad: i.unidad || "Kg",
+          seccion: i.seccion,
+          precio: typeof p === "number" && Number.isFinite(p) ? p : null,
+        };
+      });
+      return { insumos, secciones };
+    },
+    async actualizarPrecioInsumo({ nombre, precioUnitario, unidad = "Kg", seccion = "INGREDIENTES", crearSiNoExiste = false }) {
+      await abrir();
+      if (!modelo) throw new Error("Primero cargá el Excel de costos en Costos.");
+      const limpio = String(nombre ?? "").trim().replace(/\s+/g, " ");
+      const precio = Math.round(Number(precioUnitario) * 100) / 100;
+      if (!limpio) throw new Error("Falta el nombre del insumo.");
+      if (!Number.isFinite(precio) || precio <= 0) throw new Error("El precio por unidad tiene que ser mayor a 0.");
+      const h = hojaModelo("Precios Insumos");
+      if (!h) throw new Error("No encontré la pestaña Precios Insumos.");
+
+      const existente = insumosExistentes().find(i => igual(i.nombre, limpio));
+      let resultado;
+      if (existente) {
+        const antVal = valor("Precios Insumos", existente.fila, 2);
+        const anterior = typeof antVal === "number" && Number.isFinite(antVal) ? antVal : null;
+        poner(h, existente.fila, 2, precio);
+        resultado = { accion: "actualizado", nombre: existente.nombre, unidad: existente.unidad || "Kg", anterior, nuevo: precio };
+      } else if (crearSiNoExiste) {
+        const secs = seccionesInsumos(h);
+        const sec = secs.find(s => igual(s.nombre, seccion))?.nombre || secs[0]?.nombre;
+        if (!sec) throw new Error("No encontré secciones en Precios Insumos.");
+        const uni = String(unidad ?? "").trim() || "Kg";
+        agregarInsumo({ nombre: limpio, unidad: uni, precio, seccion: sec });
+        ordenarInsumos();
+        resultado = { accion: "creado", nombre: limpio, unidad: uni, anterior: null, nuevo: precio };
+      } else {
+        throw new Error(`No encontré «${limpio}» en Precios Insumos.`);
+      }
+
+      sincronizarFormulas();
+      fotosOtras = null; cambiosEnOtrasHojas("");
+      formularioDe = null;
+      if (hojaActual) dibujarHoja(hojaActual);
+      await guardarYa(true);
+      return resultado;
     },
   };
   document.dispatchEvent(new CustomEvent("stock:costos"));
@@ -1265,7 +1319,7 @@
     if (td && e.target === td && (e.key === "Enter" || e.key === "F2")) { e.preventDefault(); abrirEdicion(td); }
   });
 
-  document.addEventListener("stock:vista", e => { if (e.detail === "costos") abrir(); });
+  document.addEventListener("stock:vista", e => { if (e.detail === "costos") { abrir(); ajustarAncho(); } });
   document.addEventListener("stock:salir", () => { modelo = null; hf = null; cargando = null; $("#costos-hoja").innerHTML = ""; });
   if (!$("#costos").hidden) abrir();
 })();
