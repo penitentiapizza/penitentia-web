@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="assets/icono-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Stock">
-  <link rel="stylesheet" href="css/stock.css?v=20261209">
+  <link rel="stylesheet" href="css/stock.css?v=20261211">
 </head>
 <body>
 
@@ -62,10 +62,6 @@
             Ventas
           </button>
           <span class="pestanas__sep" aria-hidden="true"></span>
-          <button type="button" class="pestana pestana--gestion" data-ir="prepizzas">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/></svg>
-            Prepizzas
-          </button>
           <button type="button" class="pestana pestana--gestion" data-ir="costos">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h4M16 15v3"/></svg>
             Costos
@@ -91,11 +87,11 @@
       </div>
     </header>
 
-    <!-- Menú «Más»: secciones de gestión cuando no entran en la barra -->
+    <!-- Menú «Más»: secciones de gestión -->
     <div class="mas" id="mas" role="menu" aria-label="Más secciones" hidden>
-      <button type="button" class="mas__item" role="menuitem" data-ir="prepizzas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/></svg><span><b>Prepizzas</b><small>Producción y ventas cargadas a mano</small></span></button>
       <button type="button" class="mas__item" role="menuitem" data-ir="costos"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h2M12 18h4M16 15v3"/></svg><span><b>Costos</b><small>Recetas, insumos y rentabilidad</small></span></button>
       <button type="button" class="mas__item" role="menuitem" data-ir="catalogo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M9 4v5"/><path d="M8 14h3M8 17h6"/></svg><span><b>Catálogo</b><small>Lo que se ve en penitentia.com.ar</small></span></button>
+      <button type="button" class="mas__item" role="menuitem" data-ir="prepizzas"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/></svg><span><b>Prepizzas (histórico)</b><small>Movimientos cargados a mano</small></span></button>
     </div>
 
     <!-- Venta en curso: se arma con códigos o con «Vendida» del Stock, y se confirma con cliente y canal -->
@@ -151,10 +147,27 @@
       <!-- INICIO: lo del día de un vistazo -->
       <section class="vista" id="inicio" aria-labelledby="t-inicio">
         <div class="contenedor">
-          <div class="cabeza">
+          <div class="cabeza cabeza--inicio">
             <h2 id="t-inicio"><span class="sr">Hoy pinta Penitentia.</span><img class="frase" src="../img/h-hoy-azul.svg" alt="" width="1436" height="288"></h2>
             <p class="inicio__fecha" id="inicio-fecha"></p>
           </div>
+
+          <div class="inicio-acciones" aria-label="Accesos rápidos">
+            <button type="button" class="accion-rapida accion-rapida--primaria" data-ir="producir">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span>Producir lote</span>
+            </button>
+            <button type="button" class="accion-rapida" data-abrir-venta>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5V4h8.5L21 13.5 13.5 21z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>
+              <span>Vender</span>
+            </button>
+            <button type="button" class="accion-rapida" data-ir-gasto>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 9h6M9 13h4"/></svg>
+              <span>Cargar gasto</span>
+            </button>
+          </div>
+
+          <div class="resumen resumen--inicio" id="inicio-kpis" aria-live="polite"></div>
 
           <div class="inicio">
             <section class="bloque inicio__freezer" aria-labelledby="t-freezer">
@@ -212,6 +225,7 @@
                 <input type="date" id="fecha-lote" required>
               </label>
               <p class="fecha-lote__vence">Vencen el <strong id="vence-lote">—</strong></p>
+              <button type="button" class="btn-texto fecha-lote__stock" data-ir="stock">Ver stock →</button>
             </div>
           </div>
 
@@ -278,21 +292,16 @@
         </div>
       </section>
 
-      <!-- VENTAS: historial con cliente, canal y precio -->
+      <!-- VENTAS Y GASTOS: caja, historial de ventas y control de gastos -->
       <section class="vista" id="ventas" aria-labelledby="t-ventas" hidden>
         <div class="contenedor">
-          <div class="cabeza">
-            <h2 id="t-ventas" class="titulo">Ventas</h2>
+          <div class="cabeza cabeza--ventas">
+            <h2 id="t-ventas" class="titulo">Ventas y gastos</h2>
             <div class="ventas__filtros">
               <label class="campo campo--linea">
                 <span>Período</span>
                 <select id="ventas-periodo"></select>
               </label>
-              <label class="campo campo--linea">
-                <span>Cliente</span>
-                <input id="ventas-cliente" type="search" list="lista-clientes" placeholder="Todos" autocomplete="off">
-              </label>
-              <button type="button" class="btn-texto" id="ventas-csv">Descargar para Excel</button>
             </div>
           </div>
 
@@ -301,135 +310,161 @@
           </p>
 
           <div class="resumen resumen--balance" id="ventas-balance" aria-live="polite"></div>
-          <p class="ventas__total" id="ventas-total" aria-live="polite"></p>
 
-          <section class="bloque ventas__mensual" aria-labelledby="t-por-mes">
-            <div class="ventas__mensual-cab">
-              <h3 id="t-por-mes">Ingresos y gastos por mes</h3>
-              <span class="tenue ventas__mensual-nota" id="ventas-mensual-nota"></span>
-            </div>
-            <div class="tabla-caja tabla-caja--mensual">
-              <table class="tabla tabla--mensual">
-                <thead>
-                  <tr><th>Mes</th><th class="num">Unid.</th><th class="num">Ingresos</th><th class="num">Gastos</th></tr>
-                </thead>
-                <tbody id="ventas-mensual"></tbody>
-                <tfoot id="ventas-mensual-total"></tfoot>
-              </table>
-            </div>
-          </section>
+          <div class="segmentos ventas-tabs" role="tablist" aria-label="Secciones de ventas y gastos">
+            <button type="button" role="tab" data-ventas-tab="resumen" aria-selected="true" aria-pressed="true">Resumen</button>
+            <button type="button" role="tab" data-ventas-tab="ventas" aria-selected="false" aria-pressed="false">Ventas <span class="segmentos__num" id="num-tab-ventas" hidden>0</span></button>
+            <button type="button" role="tab" data-ventas-tab="gastos" aria-selected="false" aria-pressed="false">Gastos <span class="segmentos__num" id="num-tab-gastos" hidden>0</span></button>
+          </div>
 
-          <section class="bloque ventas__gastos" aria-labelledby="t-gastos">
-            <p class="aviso aviso--error" id="gastos-falta" hidden>
-              Falta crear la tabla de gastos en Supabase (SQL Editor → pegar la parte «GASTOS» de supabase.sql → Run).
+          <!-- SUB-PESTAÑA 1: RESUMEN -->
+          <div class="ventas-panel" id="ventas-panel-resumen" role="tabpanel">
+            <section class="bloque ventas__mensual" aria-labelledby="t-por-mes">
+              <div class="ventas__mensual-cab">
+                <h3 id="t-por-mes">Ingresos y gastos por mes</h3>
+                <span class="tenue ventas__mensual-nota" id="ventas-mensual-nota"></span>
+              </div>
+              <div class="tabla-caja tabla-caja--mensual">
+                <table class="tabla tabla--mensual">
+                  <thead>
+                    <tr><th>Mes</th><th class="num">Unid.</th><th class="num">Ingresos</th><th class="num">Gastos</th></tr>
+                  </thead>
+                  <tbody id="ventas-mensual"></tbody>
+                  <tfoot id="ventas-mensual-total"></tfoot>
+                </table>
+              </div>
+            </section>
+
+            <div class="ventas__cortes">
+              <section class="bloque" aria-labelledby="t-por-variedad">
+                <h3 id="t-por-variedad">Por variedad</h3>
+                <table class="tabla tabla--corte"><tbody id="ventas-variedad"></tbody></table>
+              </section>
+              <section class="bloque" aria-labelledby="t-por-cliente">
+                <h3 id="t-por-cliente">Por cliente</h3>
+                <table class="tabla tabla--corte"><tbody id="ventas-clientes"></tbody></table>
+              </section>
+            </div>
+
+            <p class="ventas__hist">
+              <button type="button" class="btn-texto" data-ir="prepizzas">Ver histórico manual de prepizzas</button>
             </p>
-            <div class="gastos">
-              <form class="pp-form gastos-form" id="gastos-form" novalidate>
-                <h3 id="t-gastos">Cargar gasto</h3>
-                <div class="pp-form__fila">
-                  <label class="campo campo--linea">
-                    <span>Fecha</span>
-                    <input type="date" id="gasto-fecha" required>
-                  </label>
-                  <label class="campo campo--linea">
-                    <span>Categoría</span>
-                    <select id="gasto-categoria">
-                      <option>Insumos</option>
-                      <option>Empaque y etiquetas</option>
-                      <option>Servicios y fijos</option>
-                      <option>Envíos y fletes</option>
-                      <option>Publicidad</option>
-                      <option>Equipamiento</option>
-                      <option>Otros</option>
-                    </select>
-                  </label>
-                </div>
-                <label class="campo campo--linea">
-                  <span>Actualizar en Precios Insumos (opcional)</span>
-                  <select id="gasto-insumo">
-                    <option value="">No actualizar Precios Insumos</option>
-                  </select>
-                </label>
-                <div class="pp-form__fila">
-                  <label class="campo campo--linea">
-                    <span>Concepto</span>
-                    <input id="gasto-concepto" maxlength="100" required placeholder="Ej. Mozzarella, bolsas, luz">
-                  </label>
-                  <label class="campo campo--linea">
-                    <span>Monto $</span>
-                    <input type="text" inputmode="decimal" id="gasto-monto" required placeholder="0" autocomplete="off">
-                  </label>
-                </div>
-                <div class="gasto-insumo-extra" id="gasto-insumo-extra" hidden>
-                  <div class="pp-form__fila" id="gasto-insumo-nuevo" hidden>
+          </div>
+
+          <!-- SUB-PESTAÑA 2: VENTAS -->
+          <div class="ventas-panel" id="ventas-panel-ventas" role="tabpanel" hidden>
+            <div class="ventas-barra">
+              <label class="campo campo--linea campo--buscar">
+                <span>Filtrar por cliente</span>
+                <input id="ventas-cliente" type="search" list="lista-clientes" placeholder="Todos los clientes" autocomplete="off">
+              </label>
+              <button type="button" class="btn-texto" id="ventas-csv">Descargar para Excel</button>
+            </div>
+            <p class="ventas__total" id="ventas-total" aria-live="polite"></p>
+            <div class="tabla-caja">
+              <table class="tabla tabla--ventas">
+                <thead>
+                  <tr><th>Fecha</th><th>Pizza</th><th>Cliente</th><th>Canal</th><th class="num">Precio</th><th class="col-acc"><span class="sr">Acciones</span></th></tr>
+                </thead>
+                <tbody id="ventas-filas"></tbody>
+              </table>
+              <div class="vacio" id="ventas-vacio" hidden></div>
+            </div>
+          </div>
+
+          <!-- SUB-PESTAÑA 3: GASTOS -->
+          <div class="ventas-panel" id="ventas-panel-gastos" role="tabpanel" hidden>
+            <section class="bloque ventas__gastos" aria-labelledby="t-gastos">
+              <p class="aviso aviso--error" id="gastos-falta" hidden>
+                Falta crear la tabla de gastos en Supabase (SQL Editor → pegar la parte «GASTOS» de supabase.sql → Run).
+              </p>
+              <div class="gastos">
+                <form class="pp-form gastos-form" id="gastos-form" novalidate>
+                  <h3 id="t-gastos">Cargar gasto</h3>
+                  <div class="pp-form__fila">
                     <label class="campo campo--linea">
-                      <span>Unidad</span>
-                      <input id="gasto-insumo-unidad" list="gasto-unidades" value="Kg" maxlength="24" placeholder="Kg">
+                      <span>Fecha</span>
+                      <input type="date" id="gasto-fecha" required>
                     </label>
                     <label class="campo campo--linea">
-                      <span>Sección</span>
-                      <select id="gasto-insumo-seccion"></select>
+                      <span>Categoría</span>
+                      <select id="gasto-categoria">
+                        <option>Insumos</option>
+                        <option>Empaque y etiquetas</option>
+                        <option>Servicios y fijos</option>
+                        <option>Envíos y fletes</option>
+                        <option>Publicidad</option>
+                        <option>Equipamiento</option>
+                        <option>Otros</option>
+                      </select>
                     </label>
                   </div>
                   <label class="campo campo--linea">
-                    <span id="gasto-cantidad-label">Peso (Kg)</span>
-                    <input type="text" inputmode="decimal" id="gasto-cantidad" placeholder="Ej. 2,5" autocomplete="off">
+                    <span>Actualizar en Precios Insumos (opcional)</span>
+                    <select id="gasto-insumo">
+                      <option value="">No actualizar Precios Insumos</option>
+                    </select>
                   </label>
-                  <p class="gasto-precio-calc" id="gasto-precio-calc" aria-live="polite"></p>
-                  <datalist id="gasto-unidades">
-                    <option value="Kg"></option>
-                    <option value="L"></option>
-                    <option value="Unidad"></option>
-                    <option value="Pack x 3"></option>
-                    <option value="Bidón 5 L"></option>
-                    <option value="Rollo"></option>
-                  </datalist>
-                </div>
-                <label class="campo campo--linea">
-                  <span>Nota (opcional)</span>
-                  <input id="gasto-nota" maxlength="200" placeholder="Proveedor, comprobante o detalle">
-                </label>
-                <button class="btn btn--azul btn--ancho" type="submit" id="gasto-guardar">Guardar gasto</button>
-              </form>
+                  <div class="pp-form__fila">
+                    <label class="campo campo--linea">
+                      <span>Concepto</span>
+                      <input id="gasto-concepto" maxlength="100" required placeholder="Ej. Mozzarella, bolsas, luz">
+                    </label>
+                    <label class="campo campo--linea">
+                      <span>Monto $</span>
+                      <input type="text" inputmode="decimal" id="gasto-monto" required placeholder="0" autocomplete="off">
+                    </label>
+                  </div>
+                  <div class="gasto-insumo-extra" id="gasto-insumo-extra" hidden>
+                    <div class="pp-form__fila" id="gasto-insumo-nuevo" hidden>
+                      <label class="campo campo--linea">
+                        <span>Unidad</span>
+                        <input id="gasto-insumo-unidad" list="gasto-unidades" value="Kg" maxlength="24" placeholder="Kg">
+                      </label>
+                      <label class="campo campo--linea">
+                        <span>Sección</span>
+                        <select id="gasto-insumo-seccion"></select>
+                      </label>
+                    </div>
+                    <label class="campo campo--linea">
+                      <span id="gasto-cantidad-label">Peso (Kg)</span>
+                      <input type="text" inputmode="decimal" id="gasto-cantidad" placeholder="Ej. 2,5" autocomplete="off">
+                    </label>
+                    <p class="gasto-precio-calc" id="gasto-precio-calc" aria-live="polite"></p>
+                    <datalist id="gasto-unidades">
+                      <option value="Kg"></option>
+                      <option value="L"></option>
+                      <option value="Unidad"></option>
+                      <option value="Pack x 3"></option>
+                      <option value="Bidón 5 L"></option>
+                      <option value="Rollo"></option>
+                    </datalist>
+                  </div>
+                  <label class="campo campo--linea">
+                    <span>Nota (opcional)</span>
+                    <input id="gasto-nota" maxlength="200" placeholder="Proveedor, comprobante o detalle">
+                  </label>
+                  <button class="btn btn--azul btn--ancho" type="submit" id="gasto-guardar">Guardar gasto</button>
+                </form>
 
-              <div class="gastos-lista">
-                <div class="pp-lista__cab">
-                  <h3 id="gastos-titulo">Gastos del mes</h3>
-                  <button type="button" class="btn-texto" id="gastos-csv">Descargar gastos</button>
-                </div>
-                <div class="gastos-cats" id="gastos-cats"></div>
-                <div class="tabla-caja">
-                  <table class="tabla tabla--gastos">
-                    <thead>
-                      <tr><th>Fecha</th><th>Concepto</th><th class="num">Monto</th><th class="col-acc"><span class="sr">Acciones</span></th></tr>
-                    </thead>
-                    <tbody id="gastos-filas"></tbody>
-                  </table>
-                  <div class="vacio" id="gastos-vacio" hidden><p>No hay gastos cargados en este período.</p></div>
+                <div class="gastos-lista">
+                  <div class="pp-lista__cab">
+                    <h3 id="gastos-titulo">Gastos del mes</h3>
+                    <button type="button" class="btn-texto" id="gastos-csv">Descargar gastos</button>
+                  </div>
+                  <div class="gastos-cats" id="gastos-cats"></div>
+                  <div class="tabla-caja">
+                    <table class="tabla tabla--gastos">
+                      <thead>
+                        <tr><th>Fecha</th><th>Concepto</th><th class="num">Monto</th><th class="col-acc"><span class="sr">Acciones</span></th></tr>
+                      </thead>
+                      <tbody id="gastos-filas"></tbody>
+                    </table>
+                    <div class="vacio" id="gastos-vacio" hidden><p>No hay gastos cargados en este período.</p></div>
+                  </div>
                 </div>
               </div>
-            </div>
-          </section>
-
-          <div class="ventas__cortes">
-            <section class="bloque" aria-labelledby="t-por-variedad">
-              <h3 id="t-por-variedad">Por variedad</h3>
-              <table class="tabla tabla--corte"><tbody id="ventas-variedad"></tbody></table>
             </section>
-            <section class="bloque" aria-labelledby="t-por-cliente">
-              <h3 id="t-por-cliente">Por cliente</h3>
-              <table class="tabla tabla--corte"><tbody id="ventas-clientes"></tbody></table>
-            </section>
-          </div>
-
-          <div class="tabla-caja">
-            <table class="tabla tabla--ventas">
-              <thead>
-                <tr><th>Fecha</th><th>Pizza</th><th>Cliente</th><th>Canal</th><th class="num">Precio</th><th class="col-acc"><span class="sr">Acciones</span></th></tr>
-              </thead>
-              <tbody id="ventas-filas"></tbody>
-            </table>
-            <div class="vacio" id="ventas-vacio" hidden></div>
           </div>
         </div>
       </section>
@@ -615,16 +650,16 @@
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="js/config.js?v=20261209"></script>
-  <script src="js/variedades.js?v=20261209"></script>
-  <script src="js/datos.js?v=20261209"></script>
-  <script src="js/etiqueta.js?v=20261209"></script>
-  <script src="js/app.js?v=20261209"></script>
-  <script src="js/venta.js?v=20261209"></script>
-  <script src="js/inicio.js?v=20261209"></script>
-  <script src="js/ventas.js?v=20261209"></script>
-  <script src="js/prepizzas.js?v=20261209"></script>
-  <script src="js/catalogo.js?v=20261209"></script>
-  <script src="js/costos.js?v=20261209"></script>
+  <script src="js/config.js?v=20261211"></script>
+  <script src="js/variedades.js?v=20261211"></script>
+  <script src="js/datos.js?v=20261211"></script>
+  <script src="js/etiqueta.js?v=20261211"></script>
+  <script src="js/app.js?v=20261211"></script>
+  <script src="js/venta.js?v=20261211"></script>
+  <script src="js/inicio.js?v=20261211"></script>
+  <script src="js/ventas.js?v=20261211"></script>
+  <script src="js/prepizzas.js?v=20261211"></script>
+  <script src="js/catalogo.js?v=20261211"></script>
+  <script src="js/costos.js?v=20261211"></script>
 </body>
 </html>

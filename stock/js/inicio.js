@@ -12,9 +12,15 @@
   const { esc, pesos, fechaAR, fechaLocal, diasHasta } = S;
   const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
   const FLECHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  const pesosExactos = n => {
+    const v = Math.round(Number(n || 0) * 100) / 100;
+    const dec = Math.abs(v - Math.trunc(v)) > 0.001 ? 2 : 0;
+    return "$ " + v.toLocaleString("es-AR", { minimumFractionDigits: dec, maximumFractionDigits: 2 });
+  };
 
   function pintar() {
     if ($("#inicio").hidden) return;
+    if (window.VENTAS?.asegurarDatos) window.VENTAS.asegurarDatos();
     const pizzas = S.pizzas();
     const hoy = S.hoyISO(), mes = hoy.slice(0, 7);
     const d = new Date(hoy + "T12:00:00");
@@ -23,6 +29,43 @@
 
     const enFreezer = pizzas.filter(p => p.estado === "stock");
     const vendidasMes = pizzas.filter(p => p.estado === "vendida" && p.vendida_el && fechaLocal(p.vendida_el).startsWith(mes));
+    const cobradoMes = vendidasMes.reduce((a, p) => a + (p.precio_venta || 0), 0);
+    const nomMes = MESES[+mes.slice(5) - 1];
+
+    /* ---------- KPIs rápidos de Inicio ---------- */
+    const kpis = $("#inicio-kpis");
+    if (kpis) {
+      const caja = window.VENTAS?.saldoCaja ? window.VENTAS.saldoCaja() : null;
+      const saldoTxt = caja
+        ? (caja.actual < 0 ? "−" : "") + pesosExactos(Math.abs(caja.actual))
+        : "—";
+      const subCaja = caja && (caja.ventasDespues || caja.gastosDespues)
+        ? `+ ${pesosExactos(caja.ventasDespues)} ventas · − ${pesosExactos(caja.gastosDespues)} gastos`
+        : "Tocá para ver caja y gastos";
+      const conStock = new Set(enFreezer.map(p => p.variedad)).size;
+      const subFreezer = enFreezer.length
+        ? `${conStock} variedad${conStock === 1 ? "" : "es"} con stock`
+        : "Freezer vacío";
+      const subMes = vendidasMes.length
+        ? `${vendidasMes.length} unidad${vendidasMes.length === 1 ? "" : "es"} en ${nomMes}`
+        : `Sin ventas en ${nomMes}`;
+      kpis.innerHTML = `
+        <button type="button" class="resumen__item resumen__item--caja" data-ir="ventas">
+          <span class="resumen__num">${saldoTxt}</span>
+          <span class="resumen__nombre">Cuenta bancaria</span>
+          <span class="resumen__sub">${subCaja}</span>
+        </button>
+        <button type="button" class="resumen__item" data-ir="stock">
+          <span class="resumen__num">${enFreezer.length}</span>
+          <span class="resumen__nombre">En freezer</span>
+          <span class="resumen__sub">${subFreezer}</span>
+        </button>
+        <button type="button" class="resumen__item" data-ir-ventas-lista>
+          <span class="resumen__num">${pesos(cobradoMes)}</span>
+          <span class="resumen__nombre">Ventas · ${nomMes[0].toUpperCase() + nomMes.slice(1)}</span>
+          <span class="resumen__sub">${subMes}</span>
+        </button>`;
+    }
 
     /* ---------- Freezer por variedad ---------- */
     const idsEnLista = new Set(S.VAR.map(v => v.id));
@@ -76,6 +119,11 @@
   }
 
   /* ---------- Eventos ---------- */
+  $("#inicio").addEventListener("click", e => {
+    if (e.target.closest("[data-abrir-venta]")) { window.VENTA.abrir(); return; }
+    if (e.target.closest("[data-ir-gasto]")) { S.ir("ventas"); window.VENTAS?.irSub("gastos", { enfocarGasto: true }); return; }
+    if (e.target.closest("[data-ir-ventas-lista]")) { S.ir("ventas"); window.VENTAS?.irSub("ventas"); return; }
+  });
   $("#inicio-freezer").addEventListener("click", e => { const b = e.target.closest("[data-variedad]"); if (b) S.verStock({ variedad: b.dataset.variedad }); });
   $("#inicio-alertas").addEventListener("click", e => { const b = e.target.closest("[data-estado]"); if (b) S.verStock({ estado: b.dataset.estado }); });
   $("#inicio-vender").addEventListener("submit", e => {
@@ -86,6 +134,7 @@
   });
 
   document.addEventListener("stock:datos", pintar);
+  document.addEventListener("stock:finanzas", pintar);
   document.addEventListener("stock:vista", e => { if (e.detail === "inicio") pintar(); });
   pintar();
 })();

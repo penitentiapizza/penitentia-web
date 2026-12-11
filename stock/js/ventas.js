@@ -35,6 +35,13 @@
   let periodo = S.hoyISO().slice(0, 7);   // "2026-12" o "" para todo
   let cliente = "";
   let editando = null;
+  let subTab = "resumen";
+  try {
+    const guardada = sessionStorage.getItem("penitentia.ventas.sub");
+    if (["resumen", "ventas", "gastos"].includes(guardada)) subTab = guardada;
+  } catch { /* nada */ }
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const notificarFinanzas = () => document.dispatchEvent(new Event("stock:finanzas"));
 
   /* Caja / cuenta bancaria (saldo base arrastrado + movimientos posteriores al corte) */
   let caja = { ...CAJA_DEF };
@@ -66,6 +73,7 @@
         D.caja.guardar(caja).catch(() => {});
       }
       cajaCargada = true;
+      notificarFinanzas();
       pintar();
     } catch { /* queda CAJA_DEF */ }
   }
@@ -85,6 +93,7 @@
         if (!err.faltaTabla) avisar("No se pudieron leer los gastos: " + err.message);
       } finally {
         cargandoGastos = null;
+        notificarFinanzas();
         pintar();
       }
     })();
@@ -392,16 +401,47 @@
     $("#gastos-vacio").hidden = lista.length > 0;
   }
 
+  function aplicarSubTab() {
+    $$("[data-ventas-tab]").forEach(b => {
+      const activa = b.dataset.ventasTab === subTab;
+      b.setAttribute("aria-selected", String(activa));
+      b.setAttribute("aria-pressed", String(activa));
+    });
+    for (const k of ["resumen", "ventas", "gastos"]) {
+      const p = $(`#ventas-panel-${k}`);
+      if (p) p.hidden = k !== subTab;
+    }
+  }
+
+  function irSub(tab, { enfocarGasto = false } = {}) {
+    if (!["resumen", "ventas", "gastos"].includes(tab)) tab = "resumen";
+    subTab = tab;
+    try { sessionStorage.setItem("penitentia.ventas.sub", subTab); } catch { /* nada */ }
+    aplicarSubTab();
+    if (enfocarGasto && tab === "gastos") {
+      setTimeout(() => {
+        const el = $("#gasto-insumo") || $("#gasto-concepto");
+        if (el) el.focus();
+      }, 60);
+    }
+  }
+
   function pintar() {
     if ($("#ventas").hidden) return;
     if (!cajaCargada) cargarCaja();
     if (!gastosCargados && !cargandoGastos) cargarGastos();
     if (costosReceta === null && !cargandoCostos) asegurarCostos();
+    aplicarSubTab();
     pintarPeriodos();
     $("#ventas-falta").hidden = !S.faltan().includes("cliente");
     const base = delPeriodo();
     const lista = visibles();
     const listaGastos = gastosDelPeriodo();
+
+    const bVentas = $("#num-tab-ventas");
+    if (bVentas) { bVentas.textContent = lista.length; bVentas.hidden = !lista.length; }
+    const bGastos = $("#num-tab-gastos");
+    if (bGastos) { bGastos.textContent = listaGastos.length; bGastos.hidden = !listaGastos.length; }
 
     pintarBalance(lista, listaGastos);
 
@@ -474,6 +514,7 @@
       await D.caja.guardar(nueva);
       caja = nueva;
       editandoCaja = false;
+      notificarFinanzas();
       pintar();
       avisar(`Saldo de cuenta actualizado a ${pesosExactos(monto)}.`);
     } catch (err) {
@@ -543,6 +584,7 @@
       if (periodo && !fecha.startsWith(periodo)) periodo = fecha.slice(0, 7);
 
       let msg = `Gasto guardado: ${concepto} · ${pesosDec(monto)}`;
+      let accionAviso = null;
       if (insumoSel && window.COSTOS?.actualizarPrecioInsumo) {
         try {
           const res = await window.COSTOS.actualizarPrecioInsumo({
@@ -555,6 +597,7 @@
           msg = res.accion === "creado"
             ? `Gasto guardado y «${res.nombre}» agregado a Precios Insumos (${pesosExactos(res.nuevo)}/${res.unidad}).`
             : `Gasto guardado · ${res.nombre} actualizado a ${pesosExactos(res.nuevo)}/${res.unidad} en Costos.`;
+          accionAviso = { texto: "Ver en Costos", fn: () => S.ir("costos") };
         } catch (errCostos) {
           msg = `Gasto guardado, pero no se actualizó Precios Insumos: ${errCostos.message}`;
         }
@@ -567,8 +610,9 @@
       $("#gasto-insumo").value = "";
       conceptoAuto = "";
       actualizarVistaInsumo();
+      notificarFinanzas();
       pintar();
-      avisar(msg);
+      avisar(msg, accionAviso);
     } catch (err) {
       if (err.faltaTabla || /gastos/.test(err.message)) $("#gastos-falta").hidden = false;
       avisar("No se guardó el gasto: " + err.message);
@@ -585,6 +629,7 @@
     try {
       await D.gastos.eliminar(id);
       gastos = gastos.filter(x => x.id !== id);
+      notificarFinanzas();
       pintar();
       avisar("Gasto borrado");
     } catch (err) { avisar("No se pudo borrar: " + err.message); }
@@ -605,7 +650,8 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 
-  /* ---------- Eventos: Ventas ---------- */
+  /* ---------- Eventos: Sub-pestañas y Ventas ---------- */
+  $$("[data-ventas-tab]").forEach(b => b.addEventListener("click", () => irSub(b.dataset.ventasTab)));
   $("#ventas-periodo").addEventListener("change", e => { periodo = e.target.value; pintar(); });
   $("#ventas-cliente").addEventListener("input", e => { cliente = e.target.value.trim(); pintar(); });
   $("#ventas-mensual").addEventListener("click", e => {
@@ -619,6 +665,7 @@
     if (!b) return;
     cliente = cliente === b.dataset.cliente ? "" : b.dataset.cliente;
     $("#ventas-cliente").value = cliente === "—" ? "" : cliente;
+    if (cliente) irSub("ventas");
     pintar();
   });
   $("#ventas-vacio").addEventListener("click", e => {
@@ -660,6 +707,12 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 
+  window.VENTAS = {
+    irSub,
+    asegurarDatos: () => Promise.all([cargarCaja(), cargarGastos()]),
+    saldoCaja: () => ({ ...saldoActualCaja(), inicial: caja.saldo, lista: cajaCargada && gastosCargados }),
+  };
+
   $("#gasto-fecha").value = S.hoyISO();
   $("#gasto-fecha").max = S.hoyISO();
 
@@ -669,6 +722,7 @@
     caja = { ...CAJA_DEF }; cajaCargada = false; editandoCaja = false;
     costosReceta = null; insumosCostos = []; seccionesCostos = []; conceptoAuto = "";
     pintarSelectorInsumos();
+    notificarFinanzas();
     pintar();
   });
   document.addEventListener("stock:datos", pintar);

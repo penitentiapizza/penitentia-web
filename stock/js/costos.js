@@ -128,12 +128,213 @@
   const esEditable = cel => !!cel && (cel.c === "FFF2CC" || (cel.c === "F7F2EA" && !cel.f && typeof cel.v === "number"));
 
   /* ---------- Dibujar una pestaña ---------- */
+  let recetaFiltro = "todas";
+  try { recetaFiltro = sessionStorage.getItem("penitentia.costos.receta") || "todas"; } catch { /* nada */ }
+
+  function bloquesLado(h, r0, r1, c0, c1) {
+    const out = [];
+    let actual = null;
+    const filaTieneAlgo = r => {
+      for (let c = c0; c <= c1; c++) {
+        const x = h.celdas[dir(r, c)];
+        if (x && (x.f || (x.v !== undefined && x.v !== null && x.v !== "") || x.c)) return true;
+      }
+      return false;
+    };
+    for (let r = r0; r <= r1; r++) {
+      const a = h.celdas[dir(r, c0)];
+      if (a && a.c === "17324D" && typeof a.v === "string" && a.v.trim()) {
+        actual = { titulo: a.v.trim(), filas: [r], c0, c1 };
+        out.push(actual);
+      } else if (actual && filaTieneAlgo(r)) {
+        actual.filas.push(r);
+      }
+    }
+    for (const b of out) {
+      let maxC = b.c0;
+      for (const r of b.filas) {
+        for (let c = b.c1; c >= b.c0; c--) {
+          const x = h.celdas[dir(r, c)];
+          if (x && (x.f || (x.v !== undefined && x.v !== null && x.v !== "") || esEditable(x))) {
+            if (c > maxC) maxC = c;
+            break;
+          }
+        }
+      }
+      b.c1 = maxC;
+    }
+    return out;
+  }
+
+  function renderSubTabla(h, filas, c0, c1, { marcarCambios = null, ocultarTitulo = false } = {}) {
+    const filasSet = new Set(filas);
+    const maxF = Math.max(...filas);
+    const tapadas = new Set();
+    const spans = {};
+    for (const m of h.merges) {
+      const g = XLSX.utils.decode_range(m);
+      if (g.s.c < c0 || g.s.c > c1 || !filasSet.has(g.s.r)) continue;
+      const eR = Math.min(g.e.r, maxF);
+      const eC = Math.min(g.e.c, c1);
+      spans[dir(g.s.r, g.s.c)] = { rs: eR - g.s.r + 1, cs: eC - g.s.c + 1 };
+      for (let f = g.s.r; f <= eR; f++) for (let c = g.s.c; c <= eC; c++) if (f !== g.s.r || c !== g.s.c) tapadas.add(dir(f, c));
+    }
+    const vacia = (r, c) => {
+      const x = h.celdas[dir(r, c)];
+      return !x || (!x.f && (x.v === undefined || x.v === null || x.v === "") && !esEditable(x));
+    };
+    let body = "";
+    for (const r of filas) {
+      if (ocultarTitulo && h.celdas[dir(r, c0)]?.c === "17324D") continue;
+      let tr = "", llena = false;
+      for (let c = c0; c <= c1; c++) {
+        const a = dir(r, c);
+        if (tapadas.has(a)) continue;
+        const cel = h.celdas[a];
+        let sp = spans[a];
+        const v = cel ? (cel.f ? valor(h.nombre, r, c) : cel.v) : null;
+        if (!sp && typeof v === "string" && v && !esEditable(cel)) {
+          let n = 0;
+          while (c + n + 1 <= c1 && !tapadas.has(dir(r, c + n + 1)) && !spans[dir(r, c + n + 1)] && vacia(r, c + n + 1)) n++;
+          if (n) { sp = { rs: 1, cs: n + 1 }; for (let k = 1; k <= n; k++) tapadas.add(dir(r, c + k)); }
+        }
+        if (cel && (v !== null && v !== "" || cel.c)) llena = true;
+        const clases = [RELLENOS[cel?.c] ?? "", typeof v === "number" ? "num" : ""];
+        if (sp && sp.cs > 1 && cel && typeof v === "string" && v.length > 26) clases.push("c-texto");
+        const ed = esEditable(cel);
+        if (ed) clases.push("c-editable");
+        const cambio = marcarCambios && marcarCambios.has(a) ? " c-cambio" : "";
+        const attrs = `${sp ? `${sp.rs > 1 ? ` rowspan="${sp.rs}"` : ""}${sp.cs > 1 ? ` colspan="${sp.cs}"` : ""}` : ""}${ed ? ` tabindex="0" data-dir="${a}" aria-label="${esc(etiqueta(h, r, c))}"` : ""}`;
+        tr += `<td class="${clases.filter(Boolean).join(" ")}${cambio}"${attrs}>${mostrar(v, cel?.z)}</td>`;
+      }
+      if (llena) body += `<tr>${tr}</tr>`;
+    }
+    return `<div class="receta-tabla-wrap"><table class="receta-tabla"><tbody>${body}</tbody></table></div>`;
+  }
+
+  function tituloLimpio(t) {
+    return String(t ?? "").replace(/^PENITENTIA\s*[-–·]\s*/i, "").replace(/^Receta:\s*/i, "").trim();
+  }
+
+  function dibujarRecetas(h, marcarCambios) {
+    const recetas = bloquesRecetas(h);
+    const finMasa = recetas.length ? recetas[0].titulo - 1 : h.filas - 1;
+    const izqMasa = finMasa >= 0 ? bloquesLado(h, 0, finMasa, 0, 5) : [];
+    const derMasa = finMasa >= 0 ? bloquesLado(h, 0, finMasa, 7, Math.min(11, h.cols - 1)) : [];
+    const hayMasa = izqMasa.length > 0 || derMasa.length > 0;
+
+    const clavesValidas = new Set(["todas", ...(hayMasa ? ["masa"] : []), ...recetas.map(b => b.nombre)]);
+    if (!clavesValidas.has(recetaFiltro)) recetaFiltro = "todas";
+
+    const nav = `<nav class="recetas-nav" aria-label="Elegir receta">` +
+      `<button type="button" data-receta-filtro="todas" aria-pressed="${recetaFiltro === "todas"}">Todas (${recetas.length + (hayMasa ? 1 : 0)})</button>` +
+      (hayMasa ? `<button type="button" data-receta-filtro="masa" aria-pressed="${recetaFiltro === "masa"}">Masa y prepizza</button>` : "") +
+      recetas.map(b => `<button type="button" data-receta-filtro="${esc(b.nombre)}" aria-pressed="${recetaFiltro === b.nombre}">${esc(b.nombre)}</button>`).join("") +
+      `</nav>`;
+
+    let cards = "";
+
+    /* Bloque Masa y prepizza (separado en tarjetas individuales) */
+    if (hayMasa && (recetaFiltro === "todas" || recetaFiltro === "masa")) {
+      const bolloIzq = izqMasa[0];
+      const bolloDer = derMasa.find(b => b.filas[0] === bolloIzq?.filas[0]);
+      const extrasIzq = bolloIzq ? izqMasa.slice(1) : izqMasa;
+      const extrasDer = bolloDer ? derMasa.filter(b => b !== bolloDer) : derMasa;
+
+      if (bolloIzq) {
+        const filaCosto = bolloIzq.filas.find(r => /COSTO POR BOLLO/i.test(String(texto(h, r, 0) ?? "")));
+        const costoBollo = filaCosto != null ? valor(h.nombre, filaCosto, 5) : null;
+        const notaBollo = texto(h, bolloIzq.filas[0] + 1, 0);
+        const filasBolloIzq = bolloIzq.filas.filter(r => r !== bolloIzq.filas[0] && r !== bolloIzq.filas[0] + 1);
+        cards += `<article class="receta-card">
+          <header class="receta-card__cab">
+            <div class="receta-card__tit">
+              <h3>${esc(tituloLimpio(bolloIzq.titulo))}</h3>
+              <span class="receta-card__tag">Base de todas las pizzas</span>
+            </div>
+            ${typeof costoBollo === "number" ? `<span class="receta-card__costo">Bollo: ${plata(costoBollo)}</span>` : ""}
+          </header>
+          ${typeof notaBollo === "string" && notaBollo ? `<p class="receta-card__nota">${esc(notaBollo)}</p>` : ""}
+          <div class="receta-card__grid">
+            <div class="receta-panel">
+              <h4>Receta del bollo</h4>
+              ${renderSubTabla(h, filasBolloIzq, bolloIzq.c0, bolloIzq.c1, { marcarCambios })}
+            </div>
+            ${bolloDer ? `<div class="receta-panel">
+              <h4>${esc(tituloLimpio(bolloDer.titulo))}</h4>
+              ${renderSubTabla(h, bolloDer.filas, bolloDer.c0, bolloDer.c1, { marcarCambios, ocultarTitulo: true })}
+            </div>` : ""}
+          </div>
+        </article>`;
+      }
+
+      const extras = [...extrasIzq, ...extrasDer].sort((a, b) => a.filas[0] - b.filas[0] || a.c0 - b.c0);
+      if (extras.length) {
+        cards += `<div class="recetas-masa-grid">` + extras.map(b => {
+          let badge = "";
+          if (/COSTO PREPIZZA/i.test(b.titulo)) {
+            const fTot = b.filas.at(-1);
+            const c = valor(h.nombre, fTot, b.c1);
+            if (typeof c === "number") badge = `<span class="receta-card__costo">${plata(c)}</span>`;
+          }
+          return `<article class="receta-card receta-card--chica">
+            <header class="receta-card__cab receta-card__cab--suave">
+              <h3>${esc(tituloLimpio(b.titulo))}</h3>
+              ${badge}
+            </header>
+            ${renderSubTabla(h, b.filas, b.c0, b.c1, { marcarCambios, ocultarTitulo: true })}
+          </article>`;
+        }).join("") + `</div>`;
+      }
+    }
+
+    /* Tarjetas individuales por variedad de pizza */
+    const visibles = recetas.filter(b => recetaFiltro === "todas" || recetaFiltro === b.nombre);
+    for (let idx = 0; idx < visibles.length; idx++) {
+      const b = visibles[idx];
+      const esBase = idx === 0 && b === recetas[0];
+      const costo = valor(h.nombre, b.total, 5);
+      const nota = texto(h, b.titulo + 1, 0);
+      const filasReceta = [b.titulo + 2, ...b.usados, b.total];
+      const filasProd = [b.titulo + 1, b.titulo + 2, ...b.usados, b.total];
+      const hayProd = h.cols > 7 && !!h.celdas[dir(b.titulo, 7)];
+      cards += `<article class="receta-card">
+        <header class="receta-card__cab">
+          <div class="receta-card__tit">
+            <h3>${esc(b.nombre)}</h3>
+            <span class="receta-card__tag">${esBase ? "Receta base" : "Vinculada a base"}</span>
+          </div>
+          ${typeof costo === "number" ? `<span class="receta-card__costo">Costo: ${plata(costo)}</span>` : ""}
+        </header>
+        ${typeof nota === "string" && nota ? `<p class="receta-card__nota">${esc(nota)}</p>` : ""}
+        <div class="receta-card__grid${hayProd ? "" : " receta-card__grid--una"}">
+          <div class="receta-panel">
+            <h4>Ingredientes y costo</h4>
+            ${renderSubTabla(h, filasReceta, 0, 5, { marcarCambios })}
+          </div>
+          ${hayProd ? `<div class="receta-panel">
+            <h4>Producción (¿cuánto necesito?)</h4>
+            ${renderSubTabla(h, filasProd, 7, Math.min(11, h.cols - 1), { marcarCambios })}
+          </div>` : ""}
+        </div>
+      </article>`;
+    }
+
+    $("#costos-hoja").innerHTML = `<div class="hoja hoja--recetas">${nav}<div class="recetas-lista">${cards}</div></div>`;
+  }
+
   function dibujarHoja(nombre, { marcarCambios = null } = {}) {
     const h = modelo.hojas.find(x => x.nombre === nombre) || modelo.hojas[0];
     hojaActual = h.nombre;
     try { sessionStorage.setItem("penitentia.costos.hoja", h.nombre); } catch { /* nada */ }
     $$("#costos-hojas button").forEach(b => b.setAttribute("aria-current", b.dataset.hoja === h.nombre ? "page" : "false"));
     mostrarElegido($("#costos-hojas"));
+
+    if (h.nombre === "Recetas" && bloquesRecetas(h).length) {
+      dibujarRecetas(h, marcarCambios);
+      if (formularioDe !== h.nombre) { formularioDe = h.nombre; pintarAgregar(h.nombre); }
+      return;
+    }
 
     const aj = AJUSTES[h.nombre] || {};
     const ultCol = Math.min(h.cols - 1, aj.hastaCol ?? h.cols - 1);
@@ -1155,7 +1356,7 @@
   const ESCALA_MINIMA = .7;
   function ajustarAncho() {
     const caja = $("#costos-hoja"), tabla = caja && caja.querySelector(".hoja");
-    if (!tabla) return;
+    if (!tabla || tabla.classList.contains("hoja--recetas")) return;
     tabla.style.zoom = "";
     if (window.innerWidth <= 640) return;
     const k = (caja.clientWidth - 2) / tabla.offsetWidth;
@@ -1198,6 +1399,11 @@
     sincronizarFormulas();
     fotosOtras = null; cambiosEnOtrasHojas("");
     formularioDe = null;
+    if (res.hoja === "Recetas" && recetaFiltro !== "todas") {
+      if (res.nombre && bloquesRecetas(hojaModelo("Recetas")).some(b => igual(b.nombre, res.nombre))) recetaFiltro = res.nombre;
+      else recetaFiltro = "todas";
+      try { sessionStorage.setItem("penitentia.costos.receta", recetaFiltro); } catch { /* nada */ }
+    }
     const marcar = new Set(res.fila >= 0 ? Object.keys(hojaModelo(res.hoja).celdas).filter(k => XLSX.utils.decode_cell(k).r === res.fila) : []);
     dibujarHoja(res.hoja, { marcarCambios: marcar });
     const td = $("#costos-hoja td.c-cambio"); if (td) td.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -1313,7 +1519,17 @@
 
   /* ---------- Interacción con las celdas y las pestañas ---------- */
   $("#costos-hojas").addEventListener("click", e => { const b = e.target.closest("[data-hoja]"); if (b) dibujarHoja(b.dataset.hoja); });
-  $("#costos-hoja").addEventListener("click", e => { const td = e.target.closest("td[data-dir]"); if (td) abrirEdicion(td); });
+  $("#costos-hoja").addEventListener("click", e => {
+    const fil = e.target.closest("[data-receta-filtro]");
+    if (fil) {
+      recetaFiltro = fil.dataset.recetaFiltro;
+      try { sessionStorage.setItem("penitentia.costos.receta", recetaFiltro); } catch { /* nada */ }
+      dibujarHoja(hojaActual);
+      return;
+    }
+    const td = e.target.closest("td[data-dir]");
+    if (td) abrirEdicion(td);
+  });
   $("#costos-hoja").addEventListener("keydown", e => {
     const td = e.target.closest("td[data-dir]");
     if (td && e.target === td && (e.key === "Enter" || e.key === "F2")) { e.preventDefault(); abrirEdicion(td); }
