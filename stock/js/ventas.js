@@ -707,8 +707,35 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   });
 
+  async function precargarGasto({ producto = "", cantidad = null, unidad = "Kg", insumo = "", nota = "" } = {}) {
+    irSub("gastos");
+    await asegurarCostos();
+    const sel = $("#gasto-insumo");
+    const buscado = clave(insumo || producto);
+    const match = insumosCostos.find(i => clave(i.nombre) === buscado);
+    $("#gasto-categoria").value = "Insumos";
+    $("#gasto-monto").value = "";
+    if (match && sel) {
+      sel.value = match.nombre;
+      $("#gasto-concepto").value = match.nombre;
+      conceptoAuto = match.nombre;
+      $("#gasto-cantidad").value = cantidad != null ? String(cantidad).replace(".", ",") : "";
+      $("#gasto-nota").value = nota || "";
+    } else {
+      if (sel) sel.value = "";
+      $("#gasto-concepto").value = producto || "";
+      conceptoAuto = "";
+      $("#gasto-cantidad").value = "";
+      const cantTxt = cantidad != null ? `${Number(cantidad).toLocaleString("es-AR", { maximumFractionDigits: 3 })} ${unidad}` : "";
+      $("#gasto-nota").value = [cantTxt, nota].filter(Boolean).join(" · ");
+    }
+    actualizarVistaInsumo();
+    setTimeout(() => $("#gasto-monto")?.focus(), 80);
+  }
+
   window.VENTAS = {
     irSub,
+    precargarGasto,
     asegurarDatos: () => Promise.all([cargarCaja(), cargarGastos()]),
     saldoCaja: () => ({ ...saldoActualCaja(), inicial: caja.saldo, lista: cajaCargada && gastosCargados }),
   };

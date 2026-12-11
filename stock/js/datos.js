@@ -141,6 +141,19 @@
         },
       },
 
+      /* Lista de compras: productos pendientes y comprados (se guarda en costos_libro con id «compras») */
+      compras: {
+        async leer() {
+          const { data, error } = await sb.from("costos_libro").select("datos, actualizado_el").eq("id", "compras").maybeSingle();
+          if (error) return [];
+          return Array.isArray(data?.datos?.items) ? data.datos.items : [];
+        },
+        async guardar(items) {
+          const { error } = await sb.from("costos_libro").upsert({ id: "compras", datos: { items }, actualizado_el: new Date().toISOString() });
+          falla(error);
+        },
+      },
+
       /* Catálogo web: lo que ve el público en penitentia.com.ar (sólo las filas con «mostrar») */
       catalogo: {
         async listar() {
@@ -177,7 +190,7 @@
 
   /* ---------- Modo prueba (este navegador) ---------- */
   function crearLocal() {
-    const K = { pizzas: "penitentia.stock.pizzas", usuario: "penitentia.stock.usuario", sesion: "penitentia.stock.sesion", eliminados: "penitentia.stock.eliminados", prepizzas: "penitentia.stock.prepizzas", gastos: "penitentia.stock.gastos", caja: "penitentia.stock.caja", costos: "penitentia.stock.costos", catalogo: "penitentia.stock.catalogo" };
+    const K = { pizzas: "penitentia.stock.pizzas", usuario: "penitentia.stock.usuario", sesion: "penitentia.stock.sesion", eliminados: "penitentia.stock.eliminados", prepizzas: "penitentia.stock.prepizzas", gastos: "penitentia.stock.gastos", caja: "penitentia.stock.caja", compras: "penitentia.stock.compras", costos: "penitentia.stock.costos", catalogo: "penitentia.stock.catalogo" };
     const leer = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
     const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
     const hash = async (texto) => {
@@ -263,6 +276,11 @@
       caja: {
         async leer() { return leer(K.caja, null); },
         async guardar(datos) { guardar(K.caja, datos); },
+      },
+
+      compras: {
+        async leer() { const v = leer(K.compras, []); return Array.isArray(v) ? v : []; },
+        async guardar(items) { guardar(K.compras, items); },
       },
 
       catalogo: {

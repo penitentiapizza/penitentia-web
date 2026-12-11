@@ -451,7 +451,8 @@
     $$(".vista").forEach(v => { v.hidden = v.id !== vista; });
     $$(".pestana[data-ir], .mas__item").forEach(p => (p.dataset.ir === vista ? p.setAttribute("aria-current", "page") : p.removeAttribute("aria-current")));
     const mas = $(".pestana--mas");
-    if (GESTION.includes(vista)) mas.dataset.activa = ""; else delete mas.dataset.activa;
+    if (GESTION.includes(vista) || (vista === "compras" && window.innerWidth <= 640)) mas.dataset.activa = "";
+    else delete mas.dataset.activa;
     cerrarMas();
     try { sessionStorage.setItem("penitentia.vista", vista); } catch { /* nada */ }
     document.dispatchEvent(new CustomEvent("stock:vista", { detail: vista }));
