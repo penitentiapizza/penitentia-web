@@ -374,14 +374,15 @@
     if (entrega === "Envío" && !direccion) return fallar(form.direccion, "Falta la dirección para el envío.");
     error.hidden = true;
 
-    var lineas = ["¡Hola Penitentia! Quiero hacer este pedido:", ""];
+    var lineas = ["¡Hola Penitentia! Quiero hacer este pedido:", "", "🍕 *Detalle*"];
     Object.keys(pedido).forEach(function (id) {
-      var p = porId(id);
-      lineas.push("• " + pedido[id] + " × " + p.nombre + " — " + pesos(p.precio * pedido[id]));
+      var p = porId(id), c = pedido[id];
+      lineas.push("• " + c + " × *" + p.nombre + "* (" + pesos(p.precio) + " c/u) = *" + pesos(p.precio * c) + "*");
     });
-    lineas.push("", "Pizzas: " + pesos(subtotal()) + " (" + unidades() + (unidades() === 1 ? " pizza" : " pizzas") + ")");
+    lineas.push("", "💰 *Total*");
+    lineas.push("Subtotal pizzas (" + unidades() + "): " + pesos(subtotal()));
     lineas.push("Envío: " + (entrega === "Envío" ? pesos(ENVIO) : "sin cargo (retiro)"));
-    lineas.push("Total: " + pesos(total()), "");
+    lineas.push("*TOTAL: " + pesos(total()) + "*", "", "📦 *Entrega*");
     lineas.push("Nombre: " + nombre);
     lineas.push("Entrega: " + (entrega === "Envío" ? "Envío a domicilio (Reparto: el día " + DIA_REPARTO + ") — " + direccion : "Retiro en domicilio"));
     if (notas) lineas.push("Comentarios: " + notas);
