@@ -4,10 +4,9 @@
      - por código (se escribe o se escanea), desde el botón «Vender» de
        arriba o desde Inicio;
      - con «Vendida» en cada pizza del Stock o eligiendo varias.
-   Muestra el precio publicado en la web de cada una y el total, y se
-   confirma con a quién se vendió y por qué canal.
-   No es una ventana que bloquea: se puede cerrar, seguir mirando el
-   stock y volver; la venta queda armada hasta confirmarla o vaciarla.
+   Soporta medio de pago (incluido combinado Efectivo + Transferencia),
+   descuentos rápidos / packs, estado del pedido (Pendiente / Preparado /
+   Entregado), fiado / pendiente de pago y repetir el último pedido del cliente.
    ========================================================= */
 
 (function () {
@@ -15,12 +14,14 @@
   const S = window.STOCK;
   const { esc, pesos, avisar } = S;
 
-  let items = [];          // ids de pizzas
-  let precios = {};        // precio publicado por variedad (se lee al abrir)
+  let items = [];           // ids de pizzas
+  let precios = {};         // precio publicado por variedad (se lee al abrir)
   let preciosEditados = {}; // precio editado a mano para alguna pizza en esta venta
   let leyendoPrecios = null;
   const CLAVE_CANAL = "penitentia.venta.canal";
+  const CLAVE_MEDIO = "penitentia.venta.medio";
 
+  const clave = s => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
   const pizza = id => S.pizzas().find(p => p.id === id);
   const vendible = p => p && (p.estado === "stock" || p.estado === "revision");
   const precioDe = p => (Object.prototype.hasOwnProperty.call(preciosEditados, p.id) ? preciosEditados[p.id] : (precios[p.variedad] || null));
@@ -67,16 +68,98 @@
     return agregar([p.id], { abrirPanel: true }) > 0;
   }
 
+  function totalActual() {
+    const lista = items.map(pizza).filter(Boolean);
+    return lista.reduce((a, p) => a + (precioDe(p) || 0), 0);
+  }
+
+  function actualizarCombinado() {
+    const medio = $("#venta-medio")?.value || "Transferencia / MP";
+    const box = $("#venta-combinado");
+    if (!box) return;
+    box.hidden = medio !== "Combinado";
+    if (medio !== "Combinado") return;
+    const tot = totalActual();
+    const ef = Math.max(0, Math.min(tot, Math.round(Number($("#venta-efectivo").value) || 0)));
+    const banco = Math.max(0, tot - ef);
+    $("#venta-banco-calc").textContent = pesos(banco);
+  }
+
   function pintarTotal() {
     const lista = items.map(pizza).filter(Boolean);
-    const total = lista.reduce((a, p) => a + (precioDe(p) || 0), 0);
+    const total = totalActual();
     const inp = $("#venta-total");
     inp.disabled = !lista.length;
     if (document.activeElement !== inp) inp.value = lista.length && total ? total : "";
+    actualizarCombinado();
+  }
+
+  function aplicarTotal(tot) {
+    const lista = items.map(pizza).filter(Boolean);
+    if (!lista.length || !Number.isFinite(tot) || tot < lista.length) return;
+    const base = Math.floor(tot / lista.length);
+    let resto = tot - base * lista.length;
+    for (const p of lista) {
+      const u = base + (resto > 0 ? 1 : 0);
+      if (resto > 0) resto--;
+      preciosEditados[p.id] = u;
+      const el = $("#venta-items").querySelector(`li[data-id="${p.id}"] [data-precio]`);
+      if (el) el.value = u;
+    }
+    pintarTotal();
+  }
+
+  function aplicarDescuento({ pct = null, monto = null } = {}) {
+    const lista = items.map(pizza).filter(Boolean);
+    if (!lista.length) return;
+    const baseBruta = lista.reduce((a, p) => a + (precios[p.variedad] || precioDe(p) || 0), 0);
+    if (baseBruta <= 0) return;
+    let desc = 0;
+    if (pct != null) desc = Math.round(baseBruta * (pct / 100) / 100) * 100;
+    else if (monto != null) desc = Math.max(0, Math.min(baseBruta - lista.length, Math.round(monto)));
+    $("#venta-descuento").value = desc || "";
+    const nuevoTotal = Math.max(lista.length, baseBruta - desc);
+    aplicarTotal(nuevoTotal);
+  }
+
+  /* Último pedido del cliente elegido (para repetir en 1 toque) */
+  let ultimoPedidoVars = [];
+  function actualizarUltimoCliente() {
+    const box = $("#venta-ultimo");
+    if (!box) return;
+    const nom = clave($("#venta-cliente").value);
+    if (!nom || nom.length < 2) { box.hidden = true; ultimoPedidoVars = []; return; }
+    const suyas = S.pizzas()
+      .filter(p => p.estado === "vendida" && p.vendida_el && clave(p.cliente) === nom)
+      .sort((a, b) => b.vendida_el.localeCompare(a.vendida_el));
+    if (!suyas.length) { box.hidden = true; ultimoPedidoVars = []; return; }
+    const ultimaFecha = S.fechaLocal(suyas[0].vendida_el);
+    const delDia = suyas.filter(p => S.fechaLocal(p.vendida_el) === ultimaFecha);
+    const conteo = new Map();
+    for (const p of delDia) conteo.set(p.variedad, (conteo.get(p.variedad) || 0) + 1);
+    ultimoPedidoVars = [...conteo.entries()];
+    const resumen = ultimoPedidoVars.map(([v, n]) => `${n}× ${S.porId[v]?.nombre ?? v}`).join(", ");
+    $("#venta-ultimo-txt").textContent = `Último (${S.fechaAR(ultimaFecha).slice(0, 5)}): ${resumen}`;
+    box.hidden = false;
+  }
+
+  function repetirUltimo() {
+    if (!ultimoPedidoVars.length) return;
+    const disponibles = S.pizzas().filter(p => p.estado === "stock" && !items.includes(p.id))
+      .sort((a, b) => a.vencimiento.localeCompare(b.vencimiento));
+    const aSumar = [];
+    const faltantes = [];
+    for (const [v, cant] of ultimoPedidoVars) {
+      const candidatas = disponibles.filter(p => p.variedad === v).slice(0, cant);
+      aSumar.push(...candidatas.map(p => p.id));
+      if (candidatas.length < cant) faltantes.push(`${cant - candidatas.length}× ${S.porId[v]?.nombre ?? v}`);
+    }
+    if (aSumar.length) agregar(aSumar, { abrirPanel: true });
+    if (faltantes.length) avisar(`Sin stock suficiente de: ${faltantes.join(", ")}.`);
   }
 
   function pintar() {
-    items = items.filter(id => vendible(pizza(id)));   // si algo cambió mientras tanto (otra pestaña, deshacer)
+    items = items.filter(id => vendible(pizza(id)));
     const lista = items.map(pizza);
     const n = lista.length;
     const num = $("#num-venta");
@@ -99,6 +182,7 @@
       </li>`;
     }).join("");
     pintarTotal();
+    actualizarUltimoCliente();
     $("#venta-confirmar").disabled = !n;
     $("#venta-vaciar").hidden = !n;
   }
@@ -107,15 +191,51 @@
     if (!items.length) return;
     const b = $("#venta-confirmar");
     b.disabled = true; b.classList.add("cargando");
+    const idsConfirmadas = [...items];
     const cliente = $("#venta-cliente").value.trim().replace(/\s+/g, " ");
     const canal = $("#venta-canal").value;
-    try { localStorage.setItem(CLAVE_CANAL, canal); } catch { /* nada */ }
-    const ok = await S.cambiarEstado([...items], "vendida", { cliente, canal, preciosPorId: { ...preciosEditados } });
+    const medioPago = $("#venta-medio").value || "Transferencia / MP";
+    const estadoPedido = $("#venta-estado-pedido").value || "entregado";
+    const pendientePago = Boolean($("#venta-fiado").checked);
+    const descuento = Math.max(0, Math.round(Number($("#venta-descuento").value) || 0));
+    const tot = totalActual();
+    let efectivo = 0, transferencia = 0;
+    if (!pendientePago) {
+      if (medioPago === "Efectivo") efectivo = tot;
+      else if (medioPago === "Combinado") {
+        efectivo = Math.max(0, Math.min(tot, Math.round(Number($("#venta-efectivo").value) || 0)));
+        transferencia = Math.max(0, tot - efectivo);
+      } else {
+        transferencia = tot;
+      }
+    }
+
+    try {
+      localStorage.setItem(CLAVE_CANAL, canal);
+      localStorage.setItem(CLAVE_MEDIO, medioPago);
+    } catch { /* nada */ }
+
+    const ok = await S.cambiarEstado(idsConfirmadas, "vendida", { cliente, canal, preciosPorId: { ...preciosEditados } });
     b.classList.remove("cargando");
     if (ok) {
+      if (window.VENTAS?.registrarMetaVenta) {
+        await window.VENTAS.registrarMetaVenta(idsConfirmadas, {
+          medioPago,
+          efectivo,
+          transferencia,
+          estadoPedido,
+          pendientePago,
+          descuento,
+          cliente,
+        });
+      }
       items = [];
       preciosEditados = {};
       $("#venta-cliente").value = "";
+      $("#venta-descuento").value = "";
+      $("#venta-efectivo").value = "";
+      $("#venta-fiado").checked = false;
+      $("#venta-estado-pedido").value = "entregado";
       $("#venta").hidden = true;
       document.body.classList.remove("con-venta");
     }
@@ -160,21 +280,33 @@
     if (raw === "") {
       for (const p of lista) preciosEditados[p.id] = null;
       $("#venta-items").querySelectorAll("[data-precio]").forEach(el => { el.value = ""; });
+      actualizarCombinado();
       return;
     }
-    const tot = Math.round(Number(raw));
-    if (!Number.isFinite(tot) || tot < lista.length) return;
-    const base = Math.floor(tot / lista.length);
-    let resto = tot - base * lista.length;
-    for (const p of lista) {
-      const u = base + (resto > 0 ? 1 : 0);
-      if (resto > 0) resto--;
-      preciosEditados[p.id] = u;
-      const el = $("#venta-items").querySelector(`li[data-id="${p.id}"] [data-precio]`);
-      if (el) el.value = u;
-    }
+    aplicarTotal(Math.round(Number(raw)));
   });
-  $("#venta-vaciar").addEventListener("click", () => { items = []; preciosEditados = {}; pintar(); $("#venta-cod").focus(); });
+
+  $("#venta-cliente").addEventListener("input", actualizarUltimoCliente);
+  $("#venta-repetir").addEventListener("click", repetirUltimo);
+  $("#venta-medio").addEventListener("change", actualizarCombinado);
+  $("#venta-efectivo").addEventListener("input", actualizarCombinado);
+  $("#venta-descuento").addEventListener("input", e => {
+    const raw = e.target.value.trim();
+    const m = raw === "" ? 0 : Math.round(Number(raw));
+    if (Number.isFinite(m) && m >= 0) aplicarDescuento({ monto: m });
+  });
+  document.querySelectorAll("[data-desc-pct]").forEach(btn => {
+    btn.addEventListener("click", () => aplicarDescuento({ pct: Number(btn.dataset.descPct) }));
+  });
+
+  $("#venta-vaciar").addEventListener("click", () => {
+    items = []; preciosEditados = {};
+    $("#venta-descuento").value = "";
+    $("#venta-efectivo").value = "";
+    $("#venta-fiado").checked = false;
+    pintar();
+    $("#venta-cod").focus();
+  });
   $("#venta-confirmar").addEventListener("click", confirmar);
   $("#venta-cliente").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); confirmar(); } });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#venta").hidden && !document.querySelector(".previa:not([hidden])")) cerrar(); });
@@ -182,7 +314,10 @@
   document.addEventListener("stock:datos", pintar);
   document.addEventListener("stock:salir", () => { items = []; preciosEditados = {}; $("#venta").hidden = true; document.body.classList.remove("con-venta"); pintar(); });
 
-  try { const c = localStorage.getItem(CLAVE_CANAL); if (c !== null) $("#venta-canal").value = c; } catch { /* nada */ }
+  try {
+    const c = localStorage.getItem(CLAVE_CANAL); if (c !== null) $("#venta-canal").value = c;
+    const m = localStorage.getItem(CLAVE_MEDIO); if (m !== null && [...$("#venta-medio").options].some(o => o.value === m)) $("#venta-medio").value = m;
+  } catch { /* nada */ }
 
   window.VENTA = { agregar, agregarCodigo, abrir };
   pintar();

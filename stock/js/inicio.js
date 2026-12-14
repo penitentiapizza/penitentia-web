@@ -1,9 +1,10 @@
 /* =========================================================
    PENITENTIA · Inicio
-   Lo del día de un vistazo: qué hay en el freezer (por variedad, con la
-   primera en vencer y lo vendido en el mes), qué hay que revisar
-   (vencidas, por vencer, en revisión) y las ventas del mes.
-   Todo sale de las pizzas que ya cargó app.js; no lee nada extra.
+   Lo del día de un vistazo:
+     - KPIs en vivo: Cuenta bancaria, Caja efectivo, En freezer, Ventas del mes
+     - Hallazgos y alertas del día (stock bajo, comparativa semanal, top variedad,
+       pedidos pendientes / por cobrar, vencimientos fijos próximos)
+     - Freezer por variedad, Para revisar y Últimas ventas
    ========================================================= */
 
 (function () {
@@ -17,6 +18,102 @@
     const dec = Math.abs(v - Math.trunc(v)) > 0.001 ? 2 : 0;
     return "$ " + v.toLocaleString("es-AR", { minimumFractionDigits: dec, maximumFractionDigits: 2 });
   };
+
+  function pintarHallazgos(pizzas, enFreezer, vendidasMes) {
+    const sec = $("#inicio-hallazgos");
+    const cont = $("#inicio-hallazgos-lista");
+    if (!sec || !cont) return;
+    const hoy = S.hoyISO();
+    const hoyMs = Date.parse(hoy + "T12:00:00");
+    const hallazgos = [];
+
+    // 1. Comparativa últimos 7 días vs 7 días anteriores
+    const vendidas = pizzas.filter(p => p.estado === "vendida" && p.vendida_el);
+    let ult7 = 0, ant7 = 0, ult7Pesos = 0, ant7Pesos = 0;
+    for (const p of vendidas) {
+      const f = fechaLocal(p.vendida_el);
+      const diff = Math.round((hoyMs - Date.parse(f + "T12:00:00")) / 864e5);
+      if (diff >= 0 && diff < 7) { ult7++; ult7Pesos += p.precio_venta || 0; }
+      else if (diff >= 7 && diff < 14) { ant7++; ant7Pesos += p.precio_venta || 0; }
+    }
+    if (ult7 || ant7) {
+      const pct = ant7Pesos > 0 ? Math.round(((ult7Pesos - ant7Pesos) / ant7Pesos) * 100) : null;
+      const signo = pct != null ? (pct >= 0 ? `+${pct}%` : `${pct}%`) : "";
+      hallazgos.push({
+        tipo: pct != null && pct < -15 ? "aviso" : "info",
+        titulo: "Últimos 7 días",
+        texto: `${ult7} u. (${pesos(ult7Pesos)})${signo ? ` · ${signo} vs. semana ant.` : ""}`,
+        accion: "data-ir-ventas-lista",
+      });
+    }
+
+    // 2. Variedad más vendida del mes
+    if (vendidasMes.length) {
+      const conteo = new Map();
+      for (const p of vendidasMes) conteo.set(p.variedad, (conteo.get(p.variedad) || 0) + 1);
+      const [topId, topN] = [...conteo.entries()].sort((a, b) => b[1] - a[1])[0];
+      hallazgos.push({
+        tipo: "info",
+        titulo: "Más pedida del mes",
+        texto: `${S.porId[topId]?.nombre ?? topId} (${topN} u.)`,
+        accion: "data-ir-ventas-lista",
+      });
+    }
+
+    // 3. Stock bajo en freezer (< 3 unidades, excluyendo prepizza si no hay)
+    const bajas = S.VAR.filter(v => v.id !== "prepizza")
+      .map(v => ({ nombre: v.nombre, n: enFreezer.filter(p => p.variedad === v.id).length }))
+      .filter(x => x.n <= 2);
+    if (bajas.length) {
+      const sinStock = bajas.filter(x => x.n === 0).map(x => x.nombre);
+      const poco = bajas.filter(x => x.n > 0).map(x => `${x.nombre} (${x.n})`);
+      const partes = [];
+      if (sinStock.length) partes.push(`Sin stock: ${sinStock.slice(0, 3).join(", ")}${sinStock.length > 3 ? "…" : ""}`);
+      if (poco.length) partes.push(`Pocas: ${poco.slice(0, 2).join(", ")}`);
+      hallazgos.push({
+        tipo: "alerta",
+        titulo: "Stock bajo en freezer",
+        texto: partes.join(" · "),
+        accion: 'data-ir="producir"',
+      });
+    }
+
+    // 4. Pedidos pendientes / Por cobrar / Vencimientos fijos
+    const extra = window.VENTAS?.ventasExtra ? window.VENTAS.ventasExtra() : {};
+    const pendientesEntrega = vendidas.filter(p => (extra[p.id]?.estadoPedido || "entregado") !== "entregado").length;
+    const porCobrar = vendidas.filter(p => extra[p.id]?.pendientePago).reduce((a, p) => a + (p.precio_venta || 0), 0);
+    if (pendientesEntrega || porCobrar) {
+      const parts = [];
+      if (pendientesEntrega) parts.push(`${pendientesEntrega} por entregar`);
+      if (porCobrar) parts.push(`${pesos(porCobrar)} por cobrar`);
+      hallazgos.push({
+        tipo: "alerta",
+        titulo: "Seguimiento de ventas",
+        texto: parts.join(" · "),
+        accion: "data-ir-ventas-lista",
+      });
+    }
+
+    const fijosPend = window.VENTAS?.fijosPendientes ? window.VENTAS.fijosPendientes() : [];
+    const diaHoy = Number(hoy.slice(8, 10));
+    const proxFijos = fijosPend.filter(f => f.dia <= diaHoy + 5);
+    if (proxFijos.length) {
+      hallazgos.push({
+        tipo: "alerta",
+        titulo: "Vencimientos fijos",
+        texto: `${proxFijos.length} pendiente${proxFijos.length > 1 ? "s" : ""} (${proxFijos.map(f => f.concepto).slice(0, 2).join(", ")})`,
+        accion: "data-ir-gasto",
+      });
+    }
+
+    sec.hidden = !hallazgos.length;
+    cont.innerHTML = hallazgos.map(h => `
+      <button type="button" class="hallazgo hallazgo--${h.tipo}" ${h.accion}>
+        <span class="hallazgo__tit">${esc(h.titulo)}</span>
+        <span class="hallazgo__txt">${esc(h.texto)}</span>
+      </button>
+    `).join("");
+  }
 
   function pintar() {
     if ($("#inicio").hidden) return;
@@ -36,24 +133,26 @@
     const kpis = $("#inicio-kpis");
     if (kpis) {
       const caja = window.VENTAS?.saldoCaja ? window.VENTAS.saldoCaja() : null;
-      const saldoTxt = caja
-        ? (caja.actual < 0 ? "−" : "") + pesosExactos(Math.abs(caja.actual))
-        : "—";
+      const ef = window.VENTAS?.saldoEfectivo ? window.VENTAS.saldoEfectivo() : null;
+      const saldoTxt = caja ? (caja.actual < 0 ? "−" : "") + pesosExactos(Math.abs(caja.actual)) : "—";
+      const efTxt = ef ? (ef.actual < 0 ? "−" : "") + pesosExactos(Math.abs(ef.actual)) : "—";
       const subCaja = caja && (caja.ventasDespues || caja.gastosDespues)
-        ? `+ ${pesosExactos(caja.ventasDespues)} ventas · − ${pesosExactos(caja.gastosDespues)} gastos`
+        ? `+ ${pesosExactos(caja.ventasDespues)} transf. · − ${pesosExactos(caja.gastosDespues)} gastos`
         : "Tocá para ver caja y gastos";
+      const subEf = ef && ef.efDespues ? `+ ${pesosExactos(ef.efDespues)} en efectivo` : "Caja física / efectivo";
       const conStock = new Set(enFreezer.map(p => p.variedad)).size;
-      const subFreezer = enFreezer.length
-        ? `${conStock} variedad${conStock === 1 ? "" : "es"} con stock`
-        : "Freezer vacío";
-      const subMes = vendidasMes.length
-        ? `${vendidasMes.length} unidad${vendidasMes.length === 1 ? "" : "es"} en ${nomMes}`
-        : `Sin ventas en ${nomMes}`;
+      const subFreezer = enFreezer.length ? `${conStock} variedad${conStock === 1 ? "" : "es"} con stock` : "Freezer vacío";
+      const subMes = vendidasMes.length ? `${vendidasMes.length} unidad${vendidasMes.length === 1 ? "" : "es"} en ${nomMes}` : `Sin ventas en ${nomMes}`;
       kpis.innerHTML = `
         <button type="button" class="resumen__item resumen__item--caja" data-ir="ventas">
           <span class="resumen__num">${saldoTxt}</span>
           <span class="resumen__nombre">Cuenta bancaria</span>
           <span class="resumen__sub">${subCaja}</span>
+        </button>
+        <button type="button" class="resumen__item" data-ir="ventas">
+          <span class="resumen__num">${efTxt}</span>
+          <span class="resumen__nombre">Caja efectivo</span>
+          <span class="resumen__sub">${subEf}</span>
         </button>
         <button type="button" class="resumen__item" data-ir="stock">
           <span class="resumen__num">${enFreezer.length}</span>
@@ -67,6 +166,8 @@
         </button>`;
     }
 
+    pintarHallazgos(pizzas, enFreezer, vendidasMes);
+
     /* ---------- Freezer por variedad ---------- */
     const idsEnLista = new Set(S.VAR.map(v => v.id));
     const extras = [...new Set([...enFreezer, ...vendidasMes].map(p => p.variedad).filter(id => !idsEnLista.has(id)))]
@@ -75,7 +176,7 @@
       const suyas = enFreezer.filter(p => p.variedad === v.id);
       const primera = suyas.map(p => p.vencimiento).sort()[0];
       const dias = primera ? diasHasta(primera) : null;
-      const corta = primera ? fechaAR(primera).slice(0, 5) : "";   // 04/11: siempre dentro de los próximos meses
+      const corta = primera ? fechaAR(primera).slice(0, 5) : "";
       const vence = !primera ? `<span class="tenue">—</span>`
         : dias < 0 ? `<span class="estado estado--vencida" title="Venció el ${fechaAR(primera)}">Vencida ${corta}</span>`
         : dias <= 14 ? `<span class="estado estado--pronto" title="Vence el ${fechaAR(primera)}">${corta} · ${dias === 0 ? "hoy" : `${dias} día${dias === 1 ? "" : "s"}`}</span>`

@@ -1231,3 +1231,108 @@ body.con-previa { overflow: hidden; }
   #impresion { display: block; padding: 0; }
   #impresion .etq { zoom: 1; box-shadow: none; }
 }
+
+/* =========================================================
+   MEJORAS FUDO: Hallazgos, Caja Efectivo, Pagos, OCR, Fijos, Mermas y Clientes
+   ========================================================= */
+
+/* Inicio: 4 KPIs y Hallazgos del día */
+@media (min-width: 901px) {
+  .resumen--inicio { grid-template-columns: repeat(4, 1fr); }
+}
+.inicio__hallazgos { margin-bottom: 24px; }
+.hallazgos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.hallazgo {
+  display: flex; flex-direction: column; gap: 4px; padding: 13px 16px;
+  border-radius: 16px; border: 1.5px solid var(--azul-12); background: var(--blanco);
+  text-align: left; transition: background-color 150ms ease, border-color 150ms ease;
+}
+.hallazgo:hover { background: var(--azul-06); border-color: var(--azul-55); }
+.hallazgo--alerta { background: #FFF8EB; border-color: rgba(180, 110, 10, .28); }
+.hallazgo--alerta:hover { background: #FFF2DA; border-color: rgba(180, 110, 10, .45); }
+.hallazgo__tit { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--azul-70); }
+.hallazgo__txt { font-size: 14.5px; font-weight: 700; color: var(--azul); line-height: 1.3; }
+
+/* Panel Venta: último pedido, filas dobles, promos y fiado */
+.venta__ultimo {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 11px; border-radius: 10px; background: var(--azul-06); font-size: 13px; color: var(--azul);
+}
+.venta__fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.venta__calc-banco {
+  min-height: 46px; display: flex; align-items: center; padding: 0 14px;
+  border-radius: var(--radio); background: var(--azul-06); font-weight: 700; color: var(--azul);
+}
+.venta__promos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 2px; }
+.venta-promo {
+  padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--azul-12);
+  background: var(--blanco); font-size: 12.5px; font-weight: 700; color: var(--azul);
+}
+.venta-promo:hover { background: var(--azul-06); border-color: var(--azul); }
+.venta__fiado { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13px; font-weight: 700; color: var(--azul-70); cursor: pointer; }
+.venta__fiado input { width: 17px; height: 17px; }
+@media (max-width: 640px) {
+  .venta__datos { grid-template-columns: 1fr; }
+}
+
+/* Balance: Caja efectivo y botones */
+.resumen__item--ef { background: var(--azul-06); }
+.caja-btns { display: inline-flex; gap: 6px; }
+.caja-btn--oscuro { background: var(--azul-12); color: var(--azul); }
+.caja-btn--oscuro:hover { background: var(--azul); color: var(--blanco); }
+.venta-pago-tag { display: block; font-size: 12px; color: var(--azul-70); }
+.estado--btn { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; }
+.col-estado { white-space: nowrap; }
+.col-estado .estado + .estado { margin-left: 5px; }
+.tabla--ventas .col-acc { white-space: nowrap; }
+.tabla--ventas .col-acc .btn-icono { vertical-align: middle; margin-right: 4px; }
+
+/* Gastos: Escáner OCR, Vencimientos Fijos y Mermas */
+.gastos-form__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.btn-escanear {
+  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
+  border-radius: 999px; border: 1.5px solid var(--azul-12); background: var(--blanco);
+  font-size: 13px; font-weight: 700; color: var(--azul);
+}
+.btn-escanear svg { width: 16px; height: 16px; }
+.btn-escanear:hover:not(:disabled) { background: var(--azul-06); border-color: var(--azul); }
+.btn-escanear:disabled { opacity: .6; cursor: progress; }
+.gasto-ocr-estado { padding: 9px 12px; border-radius: 10px; background: var(--azul-06); font-size: 13px; font-weight: 700; color: var(--azul); }
+
+.gastos-extras { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 26px; }
+@media (max-width: 900px) { .gastos-extras { grid-template-columns: 1fr; } }
+.gastos-extra-card { padding: 18px; border-radius: var(--radio-ficha); border: 1.5px solid var(--azul-12); background: var(--blanco); }
+.fijos-form, .mermas-form { display: grid; grid-template-columns: 1.4fr 1fr .7fr auto; gap: 8px; margin-bottom: 14px; }
+.mermas-form { grid-template-columns: 1.3fr .8fr 1.2fr auto; }
+.fijos-form input, .mermas-form input {
+  min-height: 42px; padding: 0 12px; border-radius: 10px; border: 1.5px solid var(--azul-12); min-width: 0; font-size: 14px;
+}
+.fijos-form .btn, .mermas-form .btn { min-height: 42px; padding: 0 14px; font-size: 14px; }
+@media (max-width: 640px) {
+  .fijos-form, .mermas-form { grid-template-columns: 1fr 1fr; }
+  .fijos-form input:first-child, .mermas-form input:first-child { grid-column: 1 / -1; }
+  .fijos-form .btn, .mermas-form .btn { grid-column: 1 / -1; }
+}
+.fijos-lista, .mermas-lista { display: flex; flex-direction: column; gap: 8px; }
+.fijo-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border-radius: 12px; background: var(--azul-06); font-size: 14px;
+}
+.fijo-item__info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fijo-item__info span { font-size: 12.5px; color: var(--azul-70); }
+.fijo-item__acc { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+
+/* Clientes */
+.cliente-form { margin-bottom: 20px; }
+.cliente-form__acciones { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+.clientes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.cliente-card {
+  display: flex; flex-direction: column; gap: 10px; padding: 16px 18px;
+  border-radius: var(--radio-ficha); border: 1.5px solid var(--azul-12); background: var(--blanco);
+}
+.cliente-card--deuda { border-color: rgba(180, 40, 40, .35); background: #FFF8F8; }
+.cliente-card__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cliente-card__cab h4 { margin: 0; font-size: 17px; }
+.cliente-card__meta { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; color: var(--azul-70); }
+.cliente-card__meta a { color: var(--azul); font-weight: 700; }
+.cliente-card__acc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }

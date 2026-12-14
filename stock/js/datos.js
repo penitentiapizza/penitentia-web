@@ -154,6 +154,63 @@
         },
       },
 
+      /* Caja efectivo, metadata de ventas (medio pago/estado/debe), clientes, gastos fijos y mermas (en costos_libro) */
+      cajaEfectivo: {
+        async leer() {
+          const { data, error } = await sb.from("costos_libro").select("datos").eq("id", "caja_efectivo").maybeSingle();
+          if (error) return null;
+          return data?.datos || null;
+        },
+        async guardar(datos) {
+          const { error } = await sb.from("costos_libro").upsert({ id: "caja_efectivo", datos, actualizado_el: new Date().toISOString() });
+          falla(error);
+        },
+      },
+      ventasExtra: {
+        async leer() {
+          const { data, error } = await sb.from("costos_libro").select("datos").eq("id", "ventas_extra").maybeSingle();
+          if (error) return {};
+          return data?.datos?.porId && typeof data.datos.porId === "object" ? data.datos.porId : {};
+        },
+        async guardar(porId) {
+          const { error } = await sb.from("costos_libro").upsert({ id: "ventas_extra", datos: { porId }, actualizado_el: new Date().toISOString() });
+          falla(error);
+        },
+      },
+      clientes: {
+        async leer() {
+          const { data, error } = await sb.from("costos_libro").select("datos").eq("id", "clientes").maybeSingle();
+          if (error) return [];
+          return Array.isArray(data?.datos?.lista) ? data.datos.lista : [];
+        },
+        async guardar(lista) {
+          const { error } = await sb.from("costos_libro").upsert({ id: "clientes", datos: { lista }, actualizado_el: new Date().toISOString() });
+          falla(error);
+        },
+      },
+      gastosFijos: {
+        async leer() {
+          const { data, error } = await sb.from("costos_libro").select("datos").eq("id", "gastos_fijos").maybeSingle();
+          if (error) return [];
+          return Array.isArray(data?.datos?.lista) ? data.datos.lista : [];
+        },
+        async guardar(lista) {
+          const { error } = await sb.from("costos_libro").upsert({ id: "gastos_fijos", datos: { lista }, actualizado_el: new Date().toISOString() });
+          falla(error);
+        },
+      },
+      mermas: {
+        async leer() {
+          const { data, error } = await sb.from("costos_libro").select("datos").eq("id", "mermas").maybeSingle();
+          if (error) return [];
+          return Array.isArray(data?.datos?.lista) ? data.datos.lista : [];
+        },
+        async guardar(lista) {
+          const { error } = await sb.from("costos_libro").upsert({ id: "mermas", datos: { lista }, actualizado_el: new Date().toISOString() });
+          falla(error);
+        },
+      },
+
       /* Catálogo web: lo que ve el público en penitentia.com.ar (sólo las filas con «mostrar») */
       catalogo: {
         async listar() {
@@ -190,7 +247,7 @@
 
   /* ---------- Modo prueba (este navegador) ---------- */
   function crearLocal() {
-    const K = { pizzas: "penitentia.stock.pizzas", usuario: "penitentia.stock.usuario", sesion: "penitentia.stock.sesion", eliminados: "penitentia.stock.eliminados", prepizzas: "penitentia.stock.prepizzas", gastos: "penitentia.stock.gastos", caja: "penitentia.stock.caja", compras: "penitentia.stock.compras", costos: "penitentia.stock.costos", catalogo: "penitentia.stock.catalogo" };
+    const K = { pizzas: "penitentia.stock.pizzas", usuario: "penitentia.stock.usuario", sesion: "penitentia.stock.sesion", eliminados: "penitentia.stock.eliminados", prepizzas: "penitentia.stock.prepizzas", gastos: "penitentia.stock.gastos", caja: "penitentia.stock.caja", cajaEfectivo: "penitentia.stock.caja_efectivo", ventasExtra: "penitentia.stock.ventas_extra", clientes: "penitentia.stock.clientes", gastosFijos: "penitentia.stock.gastos_fijos", mermas: "penitentia.stock.mermas", compras: "penitentia.stock.compras", costos: "penitentia.stock.costos", catalogo: "penitentia.stock.catalogo" };
     const leer = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
     const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
     const hash = async (texto) => {
@@ -281,6 +338,27 @@
       compras: {
         async leer() { const v = leer(K.compras, []); return Array.isArray(v) ? v : []; },
         async guardar(items) { guardar(K.compras, items); },
+      },
+
+      cajaEfectivo: {
+        async leer() { return leer(K.cajaEfectivo, null); },
+        async guardar(datos) { guardar(K.cajaEfectivo, datos); },
+      },
+      ventasExtra: {
+        async leer() { const v = leer(K.ventasExtra, {}); return v && typeof v === "object" ? v : {}; },
+        async guardar(porId) { guardar(K.ventasExtra, porId); },
+      },
+      clientes: {
+        async leer() { const v = leer(K.clientes, []); return Array.isArray(v) ? v : []; },
+        async guardar(lista) { guardar(K.clientes, lista); },
+      },
+      gastosFijos: {
+        async leer() { const v = leer(K.gastosFijos, []); return Array.isArray(v) ? v : []; },
+        async guardar(lista) { guardar(K.gastosFijos, lista); },
+      },
+      mermas: {
+        async leer() { const v = leer(K.mermas, []); return Array.isArray(v) ? v : []; },
+        async guardar(lista) { guardar(K.mermas, lista); },
       },
 
       catalogo: {

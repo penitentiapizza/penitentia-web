@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="assets/icono-180.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Stock">
-  <link rel="stylesheet" href="css/stock.css?v=20261211b">
+  <link rel="stylesheet" href="css/stock.css?v=20261214a">
 </head>
 <body>
 
@@ -120,18 +120,66 @@
           <span>Cliente</span>
           <input id="venta-cliente" list="lista-clientes" placeholder="¿A quién? (opcional)" autocomplete="off" maxlength="80">
         </label>
-        <label class="campo campo--linea">
-          <span>Canal</span>
-          <select id="venta-canal">
-              <option value="">Sin indicar</option>
-              <option>WhatsApp</option>
-              <option>Venta directa</option>
-              <option>Mayorista</option>
-              <option>PedidosYa</option>
-              <option>Uber Eats</option>
-              <option>Otro</option>
-          </select>
-        </label>
+        <div class="venta__ultimo" id="venta-ultimo" hidden>
+          <span id="venta-ultimo-txt"></span>
+          <button type="button" class="btn-texto" id="venta-repetir">Repetir</button>
+        </div>
+        <div class="venta__fila2">
+          <label class="campo campo--linea">
+            <span>Canal</span>
+            <select id="venta-canal">
+                <option value="">Sin indicar</option>
+                <option>WhatsApp</option>
+                <option>Venta directa</option>
+                <option>Mayorista</option>
+                <option>PedidosYa</option>
+                <option>Uber Eats</option>
+                <option>Otro</option>
+            </select>
+          </label>
+          <label class="campo campo--linea">
+            <span>Medio de pago</span>
+            <select id="venta-medio">
+              <option value="Transferencia / MP">Transferencia / MP</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Tarjeta">Tarjeta</option>
+              <option value="Combinado">Combinado</option>
+            </select>
+          </label>
+        </div>
+        <div class="venta__fila2" id="venta-combinado" hidden>
+          <label class="campo campo--linea">
+            <span>Efectivo $</span>
+            <input id="venta-efectivo" type="number" inputmode="numeric" min="0" step="100" placeholder="0">
+          </label>
+          <div class="campo campo--linea">
+            <span>Banco / MP</span>
+            <p class="venta__calc-banco" id="venta-banco-calc">$ 0</p>
+          </div>
+        </div>
+        <div class="venta__fila2">
+          <label class="campo campo--linea">
+            <span>Estado pedido</span>
+            <select id="venta-estado-pedido">
+              <option value="entregado">Entregado</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="preparado">Preparado</option>
+            </select>
+          </label>
+          <label class="campo campo--linea">
+            <span>Descuento $</span>
+            <input id="venta-descuento" type="number" inputmode="numeric" min="0" step="100" placeholder="0">
+          </label>
+        </div>
+        <div class="venta__promos" aria-label="Descuentos rápidos">
+          <button type="button" class="venta-promo" data-desc-pct="5">-5%</button>
+          <button type="button" class="venta-promo" data-desc-pct="10">-10% Pack</button>
+          <button type="button" class="venta-promo" data-desc-pct="15">-15%</button>
+          <label class="venta__fiado">
+            <input type="checkbox" id="venta-fiado">
+            <span>Pendiente de pago</span>
+          </label>
+        </div>
       </div>
       <div class="venta__pie">
         <label class="venta__total">
@@ -178,6 +226,13 @@
           </div>
 
           <div class="resumen resumen--inicio" id="inicio-kpis" aria-live="polite"></div>
+
+          <section class="bloque inicio__hallazgos" id="inicio-hallazgos" aria-labelledby="t-hallazgos" hidden>
+            <div class="bloque__cab">
+              <h3 id="t-hallazgos">Hallazgos y alertas del día</h3>
+            </div>
+            <div class="hallazgos-grid" id="inicio-hallazgos-lista"></div>
+          </section>
 
           <div class="inicio">
             <section class="bloque inicio__freezer" aria-labelledby="t-freezer">
@@ -395,6 +450,7 @@
             <button type="button" role="tab" data-ventas-tab="resumen" aria-selected="true" aria-pressed="true">Resumen</button>
             <button type="button" role="tab" data-ventas-tab="ventas" aria-selected="false" aria-pressed="false">Ventas <span class="segmentos__num" id="num-tab-ventas" hidden>0</span></button>
             <button type="button" role="tab" data-ventas-tab="gastos" aria-selected="false" aria-pressed="false">Gastos <span class="segmentos__num" id="num-tab-gastos" hidden>0</span></button>
+            <button type="button" role="tab" data-ventas-tab="clientes" aria-selected="false" aria-pressed="false">Clientes <span class="segmentos__num" id="num-tab-clientes" hidden>0</span></button>
           </div>
 
           <!-- SUB-PESTAÑA 1: RESUMEN -->
@@ -438,13 +494,23 @@
                 <span>Filtrar por cliente</span>
                 <input id="ventas-cliente" type="search" list="lista-clientes" placeholder="Todos los clientes" autocomplete="off">
               </label>
+              <label class="campo campo--linea">
+                <span>Estado</span>
+                <select id="ventas-filtro-estado">
+                  <option value="">Todos</option>
+                  <option value="pendiente">Pendientes</option>
+                  <option value="preparado">Preparados</option>
+                  <option value="entregado">Entregados</option>
+                  <option value="fiado">Pendiente de pago</option>
+                </select>
+              </label>
               <button type="button" class="btn-texto" id="ventas-csv">Descargar para Excel</button>
             </div>
             <p class="ventas__total" id="ventas-total" aria-live="polite"></p>
             <div class="tabla-caja">
               <table class="tabla tabla--ventas">
                 <thead>
-                  <tr><th>Fecha</th><th>Pizza</th><th>Cliente</th><th>Canal</th><th class="num">Precio</th><th class="col-acc"><span class="sr">Acciones</span></th></tr>
+                  <tr><th>Fecha</th><th>Pizza</th><th>Cliente</th><th>Canal / Pago</th><th>Estado</th><th class="num">Precio</th><th class="col-acc"><span class="sr">Acciones</span></th></tr>
                 </thead>
                 <tbody id="ventas-filas"></tbody>
               </table>
@@ -460,7 +526,15 @@
               </p>
               <div class="gastos">
                 <form class="pp-form gastos-form" id="gastos-form" novalidate>
-                  <h3 id="t-gastos">Cargar gasto</h3>
+                  <div class="gastos-form__cab">
+                    <h3 id="t-gastos">Cargar gasto</h3>
+                    <button type="button" class="btn-escanear" id="gasto-escanear" title="Sacar foto o subir ticket/factura para pre-llenar el gasto">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a2 2 0 0 1 2-2h2M16 3h2a2 2 0 0 1 2 2v2M20 17v2a2 2 0 0 1-2 2h-2M8 21H6a2 2 0 0 1-2-2v-2"/><rect x="7" y="8" width="10" height="8" rx="1.5"/></svg>
+                      Escanear ticket
+                    </button>
+                    <input type="file" id="gasto-foto" accept="image/*" capture="environment" hidden>
+                  </div>
+                  <p class="gasto-ocr-estado" id="gasto-ocr-estado" hidden aria-live="polite"></p>
                   <div class="pp-form__fila">
                     <label class="campo campo--linea">
                       <span>Fecha</span>
@@ -544,7 +618,79 @@
                   </div>
                 </div>
               </div>
+
+              <!-- VENCIMIENTOS FIJOS Y MERMAS DE INSUMOS -->
+              <div class="gastos-extras">
+                <section class="bloque gastos-extra-card" aria-labelledby="t-fijos">
+                  <div class="bloque__cab">
+                    <h3 id="t-fijos">Vencimientos fijos</h3>
+                    <span class="tenue" id="fijos-resumen"></span>
+                  </div>
+                  <form class="fijos-form" id="fijos-form" novalidate>
+                    <input id="fijo-concepto" maxlength="80" placeholder="Ej. Alquiler, Luz, Monotributo" required>
+                    <input id="fijo-monto" type="text" inputmode="decimal" placeholder="Monto $" required>
+                    <input id="fijo-dia" type="number" min="1" max="31" placeholder="Día (1-31)" required>
+                    <button type="submit" class="btn btn--azul">Agregar</button>
+                  </form>
+                  <ul class="fijos-lista" id="fijos-lista"></ul>
+                </section>
+
+                <section class="bloque gastos-extra-card" aria-labelledby="t-mermas">
+                  <div class="bloque__cab">
+                    <h3 id="t-mermas">Mermas de insumos</h3>
+                    <span class="tenue" id="mermas-resumen"></span>
+                  </div>
+                  <form class="mermas-form" id="mermas-form" novalidate>
+                    <input id="merma-insumo" list="lista-insumos-merma" maxlength="80" placeholder="Insumo (ej. Mozzarella)" required>
+                    <datalist id="lista-insumos-merma"></datalist>
+                    <input id="merma-cantidad" type="text" inputmode="decimal" placeholder="Cant. (Kg/u)" required>
+                    <input id="merma-motivo" maxlength="100" placeholder="Motivo (ej. vencido, quemado)">
+                    <button type="submit" class="btn btn--azul">Registrar</button>
+                  </form>
+                  <ul class="mermas-lista" id="mermas-lista"></ul>
+                </section>
+              </div>
             </section>
+          </div>
+
+          <!-- SUB-PESTAÑA 4: CLIENTES -->
+          <div class="ventas-panel" id="ventas-panel-clientes" role="tabpanel" hidden>
+            <div class="ventas-barra">
+              <label class="campo campo--linea campo--buscar">
+                <span>Buscar cliente</span>
+                <input id="clientes-buscar" type="search" placeholder="Nombre, teléfono o zona" autocomplete="off">
+              </label>
+              <button type="button" class="btn btn--azul" id="cliente-nuevo-btn">+ Nuevo cliente</button>
+            </div>
+            <form class="pp-form cliente-form" id="cliente-form" hidden novalidate>
+              <h3 id="cliente-form-titulo">Datos del cliente</h3>
+              <div class="pp-form__fila">
+                <label class="campo campo--linea">
+                  <span>Nombre</span>
+                  <input id="cli-nombre" maxlength="80" required placeholder="Nombre o apodo">
+                </label>
+                <label class="campo campo--linea">
+                  <span>Teléfono (WhatsApp)</span>
+                  <input id="cli-telefono" type="tel" maxlength="30" placeholder="Ej. 11 5555-1234">
+                </label>
+              </div>
+              <div class="pp-form__fila">
+                <label class="campo campo--linea">
+                  <span>Dirección / Zona</span>
+                  <input id="cli-direccion" maxlength="120" placeholder="Calle, altura o barrio">
+                </label>
+                <label class="campo campo--linea">
+                  <span>Nota</span>
+                  <input id="cli-nota" maxlength="140" placeholder="Preferencias, timbre, etc.">
+                </label>
+              </div>
+              <div class="cliente-form__acciones">
+                <button type="submit" class="btn btn--azul">Guardar cliente</button>
+                <button type="button" class="btn-texto" id="cliente-form-cancelar">Cancelar</button>
+              </div>
+            </form>
+            <div class="clientes-grid" id="clientes-lista"></div>
+            <div class="vacio" id="clientes-vacio" hidden><p>Todavía no hay clientes registrados.</p></div>
           </div>
         </div>
       </section>
