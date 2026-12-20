@@ -17,7 +17,11 @@
   let items = [];           // ids de pizzas
   let precios = {};         // precio publicado por variedad (se lee al abrir)
   let preciosEditados = {}; // precio editado a mano para alguna pizza en esta venta
+  let descuentoTocado = false;
+  let descuentoAuto = false;
   let leyendoPrecios = null;
+  const DESC_DESDE = 10;
+  const DESC_PCT = 10;
   const CLAVE_CANAL = "penitentia.venta.canal";
   const CLAVE_MEDIO = "penitentia.venta.medio";
 
@@ -109,15 +113,23 @@
     pintarTotal();
   }
 
-  function aplicarDescuento({ pct = null, monto = null } = {}) {
+  function aplicarDescuento({ pct = null, monto = null, esAuto = false } = {}) {
     const lista = items.map(pizza).filter(Boolean);
     if (!lista.length) return;
+    if (pct === 0 || monto === 0) {
+      for (const p of lista) delete preciosEditados[p.id];
+      $("#venta-descuento").value = "";
+      descuentoAuto = false;
+      if (!esAuto) pintar();
+      return;
+    }
     const baseBruta = lista.reduce((a, p) => a + (precios[p.variedad] || precioDe(p) || 0), 0);
     if (baseBruta <= 0) return;
     let desc = 0;
-    if (pct != null) desc = Math.round(baseBruta * (pct / 100) / 100) * 100;
+    if (pct != null) desc = Math.round(baseBruta * (pct / 100));
     else if (monto != null) desc = Math.max(0, Math.min(baseBruta - lista.length, Math.round(monto)));
     $("#venta-descuento").value = desc || "";
+    descuentoAuto = esAuto;
     const nuevoTotal = Math.max(lista.length, baseBruta - desc);
     aplicarTotal(nuevoTotal);
   }
@@ -162,6 +174,10 @@
     items = items.filter(id => vendible(pizza(id)));
     const lista = items.map(pizza);
     const n = lista.length;
+    if (!descuentoTocado && Object.keys(precios).length) {
+      if (n >= DESC_DESDE) aplicarDescuento({ pct: DESC_PCT, esAuto: true });
+      else if (descuentoAuto) aplicarDescuento({ pct: 0, esAuto: true });
+    }
     const num = $("#num-venta");
     num.textContent = n; num.hidden = !n;
     $("#venta-cuenta").textContent = n ? `${n} unidad${n > 1 ? "es" : ""}` : "";
@@ -231,6 +247,8 @@
       }
       items = [];
       preciosEditados = {};
+      descuentoTocado = false;
+      descuentoAuto = false;
       $("#venta-cliente").value = "";
       $("#venta-descuento").value = "";
       $("#venta-efectivo").value = "";
@@ -291,16 +309,20 @@
   $("#venta-medio").addEventListener("change", actualizarCombinado);
   $("#venta-efectivo").addEventListener("input", actualizarCombinado);
   $("#venta-descuento").addEventListener("input", e => {
+    descuentoTocado = true;
     const raw = e.target.value.trim();
     const m = raw === "" ? 0 : Math.round(Number(raw));
     if (Number.isFinite(m) && m >= 0) aplicarDescuento({ monto: m });
   });
   document.querySelectorAll("[data-desc-pct]").forEach(btn => {
-    btn.addEventListener("click", () => aplicarDescuento({ pct: Number(btn.dataset.descPct) }));
+    btn.addEventListener("click", () => {
+      descuentoTocado = true;
+      aplicarDescuento({ pct: Number(btn.dataset.descPct) });
+    });
   });
 
   $("#venta-vaciar").addEventListener("click", () => {
-    items = []; preciosEditados = {};
+    items = []; preciosEditados = {}; descuentoTocado = false; descuentoAuto = false;
     $("#venta-descuento").value = "";
     $("#venta-efectivo").value = "";
     $("#venta-fiado").checked = false;
@@ -312,7 +334,7 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#venta").hidden && !document.querySelector(".previa:not([hidden])")) cerrar(); });
 
   document.addEventListener("stock:datos", pintar);
-  document.addEventListener("stock:salir", () => { items = []; preciosEditados = {}; $("#venta").hidden = true; document.body.classList.remove("con-venta"); pintar(); });
+  document.addEventListener("stock:salir", () => { items = []; preciosEditados = {}; descuentoTocado = false; descuentoAuto = false; $("#venta").hidden = true; document.body.classList.remove("con-venta"); pintar(); });
 
   try {
     const c = localStorage.getItem(CLAVE_CANAL); if (c !== null) $("#venta-canal").value = c;

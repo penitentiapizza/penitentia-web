@@ -44,14 +44,13 @@
   function subtotal() { return Object.keys(pedido).reduce(function (t, id) { return t + pedido[id] * porId(id).precio; }, 0); }
   function packInfo() {
     var n = unidades();
-    if (n >= 6) return { pct: 10, nombre: "Pack x6+ (10% OFF)", faltan: 0, proxPct: 0 };
-    if (n >= 3) return { pct: 5, nombre: "Pack x3+ (5% OFF)", faltan: 6 - n, proxPct: 10 };
-    return { pct: 0, nombre: "", faltan: 3 - n, proxPct: 5 };
+    if (n >= 10) return { pct: 10, nombre: "Descuento 10% (10+ pizzas)" };
+    return { pct: 0, nombre: "" };
   }
   function descuentoPack() {
     var info = packInfo();
     if (!info.pct) return 0;
-    return Math.round(subtotal() * (info.pct / 100) / 100) * 100;
+    return Math.round(subtotal() * (info.pct / 100));
   }
   function conEnvio() { var f = document.getElementById("form-pedido"); var e = f && f.querySelector('input[name="entrega"]:checked'); return !!e && e.value === "Envío"; }
   function costoEnvio() { return conEnvio() ? ENVIO : 0; }
@@ -250,16 +249,11 @@
     }
     var avisoPack = $("[data-pack-aviso]");
     if (avisoPack) {
-      var n = unidades();
-      if (!n) avisoPack.hidden = true;
-      else if (info.faltan > 0) {
-        avisoPack.hidden = false;
-        avisoPack.textContent = info.pct
-          ? info.nombre + " aplicado · Sumá " + info.faltan + " más para " + info.proxPct + "% OFF"
-          : "Sumá " + info.faltan + (info.faltan === 1 ? " pizza más" : " pizzas más") + " y llevate " + info.proxPct + "% OFF";
-      } else {
+      if (info.pct) {
         avisoPack.hidden = false;
         avisoPack.textContent = "¡" + info.nombre + " aplicado!";
+      } else {
+        avisoPack.hidden = true;
       }
     }
     $("[data-envio]").textContent = conEnvio() ? pesos(ENVIO) : "Sin cargo";
