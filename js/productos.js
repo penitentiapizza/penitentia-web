@@ -94,7 +94,19 @@ window.PENITENTIA_PRODUCTOS = [
   }
 ];
 
-/* Costo del envío a domicilio (número sin puntos). El retiro no tiene cargo. */
+/* Envío a domicilio por kilómetros desde Tapón Moyano 2100 (Guaymallén),
+   calculado según consumo real de Toyota Etios XLS (1.5 nafta) + desgaste.
+   El retiro en domicilio no tiene cargo. */
+window.PENITENTIA_ENVIO_CONFIG = {
+  origen: { lat: -32.9175, lon: -68.7475, nombre: "Tapón Moyano 2100, Guaymallén" },
+  respaldo: 4000,
+  tramos: [
+    { hastaKm: 4, precio: 2000, etiqueta: "Hasta 4 km (Jesús Nazareno, Rodeo de la Cruz, Maipú norte)" },
+    { hastaKm: 9, precio: 3000, etiqueta: "4 a 9 km (Villa Nueva, San José, Dorrego, Maipú centro)" },
+    { hastaKm: 14, precio: 4000, etiqueta: "9 a 14 km (Ciudad, Godoy Cruz, Las Heras sur)" },
+    { hastaKm: Infinity, precio: 6000, etiqueta: "14 a 22+ km (Chacras de Coria, Luján, Las Heras norte)" }
+  ]
+};
 window.PENITENTIA_ENVIO = 4000;
 
 /* Día de reparto: se muestra en el catálogo, en el carrito y en el mensaje de WhatsApp */

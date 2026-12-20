@@ -10,8 +10,10 @@
   var CONTACTO = window.PENITENTIA_CONTACTO || {};
   var CLAVE = "penitentia-pedido-v1";
   var CLAVE_DATOS = "penitentia-datos-v1";
-  var ENVIO = Number(window.PENITENTIA_ENVIO) || 0;
+  var ENVIO_CFG = window.PENITENTIA_ENVIO_CONFIG || null;
+  var ENVIO_DEF = Number(window.PENITENTIA_ENVIO) || 4000;
   var DIA_REPARTO = window.PENITENTIA_DIA_REPARTO || "viernes";
+  var envioCalc = { km: null, precio: null, fuente: "" };
 
   var $ = function (sel, raiz) { return (raiz || document).querySelector(sel); };
   var $$ = function (sel, raiz) { return Array.prototype.slice.call((raiz || document).querySelectorAll(sel)); };
@@ -52,8 +54,22 @@
     if (!info.pct) return 0;
     return Math.round(subtotal() * (info.pct / 100));
   }
+  function tramoParaKm(km) {
+    var tramos = (ENVIO_CFG && ENVIO_CFG.tramos) || [];
+    for (var i = 0; i < tramos.length; i++) {
+      if (km <= tramos[i].hastaKm) return tramos[i];
+    }
+    return tramos[tramos.length - 1] || { precio: ENVIO_DEF, etiqueta: "" };
+  }
   function conEnvio() { var f = document.getElementById("form-pedido"); var e = f && f.querySelector('input[name="entrega"]:checked'); return !!e && e.value === "Envío"; }
-  function costoEnvio() { return conEnvio() ? ENVIO : 0; }
+  function envioActual() {
+    if (!conEnvio()) return 0;
+    if (typeof envioCalc.precio === "number") return envioCalc.precio;
+    var sel = $("[data-envio-zona]");
+    if (sel && sel.value !== "" && Number(sel.value) > 0) return Number(sel.value);
+    return null;
+  }
+  function costoEnvio() { var e = envioActual(); return typeof e === "number" ? e : 0; }
   function total() { return Math.max(0, subtotal() - descuentoPack()) + costoEnvio(); }
 
   function cambiar(id, cantidad) {
@@ -256,7 +272,14 @@
         avisoPack.hidden = true;
       }
     }
-    $("[data-envio]").textContent = conEnvio() ? pesos(ENVIO) : "Sin cargo";
+    var env = envioActual();
+    var txtEnv = "Sin cargo";
+    if (conEnvio()) {
+      txtEnv = typeof env === "number"
+        ? pesos(env) + (envioCalc.km != null ? " (" + envioCalc.km.toFixed(1).replace(".", ",") + " km)" : "")
+        : "Según distancia";
+    }
+    $("[data-envio]").textContent = txtEnv;
     $("[data-total]").textContent = pesos(total());
   }
 
@@ -357,12 +380,143 @@
     else if (!ev.shiftKey && document.activeElement === ultimo) { ev.preventDefault(); primero.focus(); }
   }
 
-  /* Dirección solo si elige envío; el total suma el envío */
+  /* Dirección solo si elige envío; el total suma el envío según distancia desde Guaymallén */
   var campoDir = $("[data-campo-direccion]");
-  $$("[data-costo-envio]").forEach(function (el) { el.textContent = pesos(ENVIO); });
+  var estadoEnvio = $("[data-envio-estado]");
+  var zonaWrap = $("[data-envio-zona-wrap]");
+  var zonaSel = $("[data-envio-zona]");
+  var minEnvio = ENVIO_CFG && ENVIO_CFG.tramos && ENVIO_CFG.tramos.length ? ENVIO_CFG.tramos[0].precio : ENVIO_DEF;
+  $$("[data-costo-envio]").forEach(function (el) { el.textContent = "Desde " + pesos(minEnvio); });
   $$("[data-dia-reparto]").forEach(function (el) { el.textContent = DIA_REPARTO; });
+
+  if (zonaSel && ENVIO_CFG && ENVIO_CFG.tramos) {
+    zonaSel.innerHTML = '<option value="">Elegí tu zona para calcular…</option>' +
+      ENVIO_CFG.tramos.map(function (t) {
+        return '<option value="' + t.precio + '">' + esc(t.etiqueta) + " — " + pesos(t.precio) + "</option>";
+      }).join("");
+  }
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    var R = 6371, rad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function mostrarEstadoEnvio(txt, mostrarZona) {
+    if (estadoEnvio) {
+      estadoEnvio.textContent = txt || "";
+      estadoEnvio.hidden = !txt;
+    }
+    if (zonaWrap) zonaWrap.hidden = !mostrarZona;
+  }
+
+  function aplicarKm(km, fuente) {
+    var kmRed = Math.round(km * 10) / 10;
+    var tramo = tramoParaKm(kmRed);
+    envioCalc = { km: kmRed, precio: tramo.precio, fuente: fuente };
+    if (zonaSel) zonaSel.value = String(tramo.precio);
+    mostrarEstadoEnvio("Distancia: " + kmRed.toFixed(1).replace(".", ",") + " km desde Guaymallén → Envío " + pesos(tramo.precio), false);
+    pintarTotales();
+    pintarIndicadores();
+    guardarDatos();
+  }
+
+  function rutaKmDesdeCoords(lat, lon) {
+    var o = (ENVIO_CFG && ENVIO_CFG.origen) || { lat: -32.9175, lon: -68.7475 };
+    var url = "https://router.project-osrm.org/route/v1/driving/" + o.lon + "," + o.lat + ";" + lon + "," + lat + "?overview=false";
+    var ctrl = "AbortController" in window ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 4500);
+    return fetch(url, { signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (d) {
+        clearTimeout(t);
+        if (d && d.routes && d.routes[0] && typeof d.routes[0].distance === "number") return d.routes[0].distance / 1000;
+        throw new Error();
+      })
+      .catch(function () {
+        clearTimeout(t);
+        return haversineKm(o.lat, o.lon, lat, lon) * 1.28;
+      });
+  }
+
+  function calcularPorDireccion(dirTxt) {
+    var q = (dirTxt || "").trim();
+    if (q.length < 4) {
+      envioCalc = { km: null, precio: null, fuente: "" };
+      mostrarEstadoEnvio("", false);
+      pintarTotales(); pintarIndicadores();
+      return Promise.resolve(false);
+    }
+    mostrarEstadoEnvio("Calculando distancia desde Guaymallén…", false);
+    var consulta = /mendoza/i.test(q) ? q : q + ", Mendoza, Argentina";
+    var url = "https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&viewbox=-69.15,-32.65,-68.45,-33.20&bounded=1&q=" + encodeURIComponent(consulta);
+    var ctrl = "AbortController" in window ? new AbortController() : null;
+    var t = setTimeout(function () { if (ctrl) ctrl.abort(); }, 5500);
+    return fetch(url, { headers: { Accept: "application/json" }, signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+      .then(function (res) {
+        clearTimeout(t);
+        if (!Array.isArray(res) || !res.length) throw new Error("no-match");
+        return rutaKmDesdeCoords(parseFloat(res[0].lat), parseFloat(res[0].lon));
+      })
+      .then(function (km) {
+        aplicarKm(km, "direccion");
+        return true;
+      })
+      .catch(function () {
+        clearTimeout(t);
+        envioCalc = { km: null, precio: null, fuente: "" };
+        mostrarEstadoEnvio("No pudimos ubicar esa dirección exacta. Elegí tu distancia aproximada:", true);
+        pintarTotales(); pintarIndicadores();
+        return false;
+      });
+  }
+
+  var tDir;
+  form.direccion.addEventListener("input", function () {
+    envioCalc = { km: null, precio: null, fuente: "" };
+    clearTimeout(tDir);
+    var val = form.direccion.value.trim();
+    if (val.length >= 6) tDir = setTimeout(function () { calcularPorDireccion(val); }, 850);
+  });
+  var btnCalcEnvio = $("[data-calc-envio]");
+  if (btnCalcEnvio) btnCalcEnvio.addEventListener("click", function () {
+    clearTimeout(tDir);
+    if (!form.direccion.value.trim()) { form.direccion.focus(); return; }
+    calcularPorDireccion(form.direccion.value);
+  });
+  var btnGeoEnvio = $("[data-geo-envio]");
+  if (btnGeoEnvio) {
+    if (!("geolocation" in navigator)) btnGeoEnvio.hidden = true;
+    btnGeoEnvio.addEventListener("click", function () {
+      mostrarEstadoEnvio("Obteniendo tu ubicación…", false);
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          rutaKmDesdeCoords(pos.coords.latitude, pos.coords.longitude).then(function (km) {
+            if (!form.direccion.value.trim()) form.direccion.value = "Ubicación GPS";
+            aplicarKm(km, "gps");
+          });
+        },
+        function () {
+          mostrarEstadoEnvio("No pudimos acceder a tu ubicación. Elegí tu distancia aproximada:", true);
+        },
+        { enableHighAccuracy: false, timeout: 6000 }
+      );
+    });
+  }
+  if (zonaSel) zonaSel.addEventListener("change", function () {
+    envioCalc = { km: null, precio: zonaSel.value ? Number(zonaSel.value) : null, fuente: "zona" };
+    pintarTotales(); pintarIndicadores(); guardarDatos();
+  });
+
   form.addEventListener("change", function (ev) {
-    if (ev.target.name === "entrega") { campoDir.hidden = !conEnvio(); pintarTotales(); pintarIndicadores(); }
+    if (ev.target.name === "entrega") {
+      campoDir.hidden = !conEnvio();
+      if (conEnvio() && form.direccion.value.trim() && envioCalc.precio === null) calcularPorDireccion(form.direccion.value);
+      pintarTotales(); pintarIndicadores();
+    }
     guardarDatos();
   });
   form.addEventListener("input", guardarDatos);
@@ -372,7 +526,9 @@
     try {
       localStorage.setItem(CLAVE_DATOS, JSON.stringify({
         nombre: form.nombre.value, direccion: form.direccion.value, notas: form.notas.value,
-        entrega: conEnvio() ? "Envío" : "Retiro"
+        entrega: conEnvio() ? "Envío" : "Retiro",
+        envioKm: envioCalc.km, envioPrecio: envioCalc.precio,
+        zona: zonaSel ? zonaSel.value : ""
       }));
     } catch (e) { /* sin almacenamiento: seguimos igual */ }
   }
@@ -383,13 +539,18 @@
         form.nombre.value = d.nombre || ""; form.direccion.value = d.direccion || ""; form.notas.value = d.notas || "";
         var r = form.querySelector('input[name="entrega"][value="' + (d.entrega === "Envío" ? "Envío" : "Retiro") + '"]');
         if (r) r.checked = true;
+        if (typeof d.envioPrecio === "number") {
+          envioCalc = { km: typeof d.envioKm === "number" ? d.envioKm : null, precio: d.envioPrecio, fuente: "guardado" };
+          if (envioCalc.km != null) mostrarEstadoEnvio("Distancia: " + envioCalc.km.toFixed(1).replace(".", ",") + " km desde Guaymallén → Envío " + pesos(envioCalc.precio), false);
+        }
+        if (zonaSel && d.zona) zonaSel.value = d.zona;
       }
     } catch (e) { /* datos viejos o dañados: se ignoran */ }
     campoDir.hidden = !conEnvio();
   })();
 
   /* ---------- Enviar a WhatsApp ---------- */
-  form.addEventListener("submit", function (ev) {
+  form.addEventListener("submit", async function (ev) {
     ev.preventDefault();
     var error = $("[data-error]");
     var nombre = form.nombre.value.trim();
@@ -401,6 +562,13 @@
     if (!unidades()) return;
     if (!nombre) return fallar(form.nombre, "Contanos a nombre de quién va el pedido.");
     if (entrega === "Envío" && !direccion) return fallar(form.direccion, "Falta la dirección para el envío.");
+    if (entrega === "Envío" && envioActual() === null) {
+      await calcularPorDireccion(direccion);
+      if (envioActual() === null) {
+        if (zonaWrap) zonaWrap.hidden = false;
+        return fallar(zonaSel || form.direccion, "Elegí tu distancia aproximada para calcular el envío.");
+      }
+    }
     error.hidden = true;
 
     var lineas = ["¡Hola Penitentia! Quiero hacer este pedido:", "", "🍕 *Detalle*"];
@@ -412,10 +580,12 @@
     lineas.push("Subtotal pizzas (" + unidades() + "): " + pesos(subtotal()));
     var descWa = descuentoPack();
     if (descWa > 0) lineas.push(packInfo().nombre + ": −" + pesos(descWa));
-    lineas.push("Envío: " + (entrega === "Envío" ? pesos(ENVIO) : "sin cargo (retiro)"));
+    var envWa = costoEnvio();
+    var kmTxt = envioCalc.km != null ? " (" + envioCalc.km.toFixed(1).replace(".", ",") + " km)" : "";
+    lineas.push("Envío" + (entrega === "Envío" ? kmTxt : "") + ": " + (entrega === "Envío" ? pesos(envWa) : "sin cargo (retiro)"));
     lineas.push("*TOTAL: " + pesos(total()) + "*", "", "📦 *Entrega*");
     lineas.push("Nombre: " + nombre);
-    lineas.push("Entrega: " + (entrega === "Envío" ? "Envío a domicilio (Reparto: el día " + DIA_REPARTO + ") — " + direccion : "Retiro en domicilio"));
+    lineas.push("Entrega: " + (entrega === "Envío" ? "Envío a domicilio (Reparto: el día " + DIA_REPARTO + ") — " + direccion + kmTxt : "Retiro en domicilio"));
     if (notas) lineas.push("Comentarios: " + notas);
 
     window.open(enlaceWa(lineas.join("\n")), "_blank", "noopener");

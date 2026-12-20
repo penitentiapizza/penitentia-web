@@ -52,7 +52,7 @@
 
   <!-- La foto de portada se pide primero, en el tamaño justo para cada pantalla -->
   <link rel="preload" as="image" type="image/webp" href="img/hero-1120.webp" imagesrcset="img/hero-640.webp 640w, img/hero-1120.webp 1120w" imagesizes="(max-width: 900px) 100vw, 54vw" fetchpriority="high">
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=20261220b">
   <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
@@ -273,11 +273,21 @@
         <fieldset class="entrega">
           <legend>¿Cómo lo recibís?</legend>
           <label class="opcion"><input type="radio" name="entrega" value="Retiro" checked> <span>Retiro en domicilio <small>Sin cargo</small></span></label>
-          <label class="opcion"><input type="radio" name="entrega" value="Envío"> <span>Envío a domicilio <small><span data-costo-envio>$ 4.000</span> · Reparto: el día <span data-dia-reparto>viernes</span></small></span></label>
+          <label class="opcion"><input type="radio" name="entrega" value="Envío"> <span>Envío a domicilio <small><span data-costo-envio>Desde $ 2.000</span> · Reparto: el día <span data-dia-reparto>viernes</span></small></span></label>
         </fieldset>
-        <label data-campo-direccion hidden>Dirección
-          <input type="text" name="direccion" autocomplete="street-address" placeholder="Calle, número y departamento">
-        </label>
+        <div class="envio-dir" data-campo-direccion hidden>
+          <label>Dirección (calle, número y departamento)
+            <input type="text" name="direccion" autocomplete="street-address" placeholder="Ej. San Martín 1250, Ciudad">
+          </label>
+          <div class="envio-dir__acciones">
+            <button type="button" class="envio-btn" data-calc-envio>Calcular envío</button>
+            <button type="button" class="envio-btn envio-btn--suave" data-geo-envio>Usar mi ubicación</button>
+          </div>
+          <p class="envio-dir__estado" data-envio-estado hidden></p>
+          <label class="envio-dir__zona" data-envio-zona-wrap hidden>Distancia aproximada desde Guaymallén
+            <select name="zona_envio" data-envio-zona></select>
+          </label>
+        </div>
         <label><span>Comentarios <span class="opcional">(opcional)</span></span>
           <textarea name="notas" rows="2" placeholder="Horario, aclaraciones..."></textarea>
         </label>
@@ -302,7 +312,7 @@
 
   <div class="aviso-agregado" data-toast role="status" aria-live="polite" hidden></div>
 
-  <script src="js/productos.js?v=20261220"></script>
-  <script src="js/app.js?v=20261220"></script>
+  <script src="js/productos.js?v=20261220b"></script>
+  <script src="js/app.js?v=20261220b"></script>
 </body>
 </html>
