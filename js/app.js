@@ -851,21 +851,21 @@
     }, { rootMargin: "300px 0px" }).observe(v);
   }
 
-  /* ---------- Aviso de vacaciones (hasta el 17/01/2027 inclusive) ---------- */
+  /* ---------- Aviso de vacaciones (30/12/2026 al 20/01/2027 inclusive) ---------- */
   (function initVacaciones() {
     var d = new Date();
     d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
     var hoy = d.toISOString().slice(0, 10);
-    if (hoy > "2027-01-17") return; // Desde el 18/01/2027 se oculta solo
+    if (hoy > "2027-01-20") return; // Desde el 21/01/2027 se oculta solo
 
-    var enVacaciones = hoy >= "2027-01-01" && hoy <= "2027-01-17";
+    var enVacaciones = hoy >= "2026-12-30" && hoy <= "2027-01-20";
     var banner = $("#banner-vacaciones");
     var veloVac = $("#vacaciones-velo");
     var textoVac = $("#vacaciones-texto");
 
     if (banner) banner.hidden = false;
     if (enVacaciones && textoVac) {
-      textoVac.innerHTML = "En este momento estamos de vacaciones y <strong>los pedidos están pausados</strong>. Volvemos el <strong>lunes 18 de enero</strong> con nuestras pizzas de siempre.";
+      textoVac.innerHTML = "En este momento estamos de vacaciones y <strong>los pedidos están pausados</strong>. Volvemos el <strong>jueves 21 de enero</strong> con nuestras pizzas de siempre.";
     }
 
     if (enVacaciones) {
@@ -873,10 +873,10 @@
       var notaCarrito = $(".carrito__nota");
       if (btnWa) {
         btnWa.disabled = true;
-        btnWa.textContent = "Pedidos pausados hasta el 18/01";
+        btnWa.textContent = "Pedidos pausados hasta el 21/01";
       }
       if (notaCarrito) {
-        notaCarrito.textContent = "Cerrado por vacaciones del 1 al 17 de enero. Volvemos el lunes 18 de enero.";
+        notaCarrito.textContent = "Cerrado por vacaciones del 30 de diciembre al 20 de enero. Volvemos el jueves 21 de enero.";
       }
     }
 
