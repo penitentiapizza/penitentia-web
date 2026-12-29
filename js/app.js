@@ -850,4 +850,51 @@
       if (e[0].isIntersecting) reproducir(); else if (v.src) v.pause();
     }, { rootMargin: "300px 0px" }).observe(v);
   }
+
+  /* ---------- Aviso de vacaciones (hasta el 17/01/2027 inclusive) ---------- */
+  (function initVacaciones() {
+    var d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    var hoy = d.toISOString().slice(0, 10);
+    if (hoy > "2027-01-17") return; // Desde el 18/01/2027 se oculta solo
+
+    var enVacaciones = hoy >= "2027-01-01" && hoy <= "2027-01-17";
+    var banner = $("#banner-vacaciones");
+    var veloVac = $("#vacaciones-velo");
+    var textoVac = $("#vacaciones-texto");
+
+    if (banner) banner.hidden = false;
+    if (enVacaciones && textoVac) {
+      textoVac.innerHTML = "En este momento estamos de vacaciones y <strong>los pedidos están pausados</strong>. Volvemos el <strong>lunes 18 de enero</strong> con nuestras pizzas de siempre.";
+    }
+
+    if (enVacaciones) {
+      var btnWa = $(".btn--wa");
+      var notaCarrito = $(".carrito__nota");
+      if (btnWa) {
+        btnWa.disabled = true;
+        btnWa.textContent = "Pedidos pausados hasta el 18/01";
+      }
+      if (notaCarrito) {
+        notaCarrito.textContent = "Cerrado por vacaciones del 1 al 17 de enero. Volvemos el lunes 18 de enero.";
+      }
+    }
+
+    if (veloVac) {
+      var yaVisto = false;
+      try { yaVisto = sessionStorage.getItem("penitentia-vacaciones-2027") === "1"; } catch (e) { /* nada */ }
+      if (!yaVisto) {
+        veloVac.hidden = false;
+        document.body.style.overflow = "hidden";
+      }
+      function cerrarVac() {
+        veloVac.hidden = true;
+        document.body.style.overflow = "";
+        try { sessionStorage.setItem("penitentia-vacaciones-2027", "1"); } catch (e) { /* nada */ }
+      }
+      $$("[data-cerrar-vacaciones]", veloVac).forEach(function (b) { b.addEventListener("click", cerrarVac); });
+      veloVac.addEventListener("click", function (ev) { if (ev.target === veloVac) cerrarVac(); });
+      document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !veloVac.hidden) cerrarVac(); });
+    }
+  })();
 })();

@@ -697,3 +697,46 @@ body::after {
   border: 2px solid transparent; border-radius: 14px; padding: 12px 14px;
 }
 .envio-dir__zona select.invalido { border-color: var(--azul); }
+
+/* Aviso de vacaciones (banner en portada + modal al abrir) */
+.aviso-vacaciones-banner {
+  display: flex; flex-direction: column; gap: 4px;
+  margin: 0 0 18px; padding: 14px 18px; border-radius: 16px;
+  background: rgba(255, 255, 255, .14); border: 1.5px solid rgba(255, 255, 255, .36);
+  color: var(--blanco); max-width: 540px;
+}
+.aviso-vacaciones-banner strong { font-size: 16px; letter-spacing: .01em; }
+.aviso-vacaciones-banner span { font-size: 14.5px; color: var(--blanco-80); line-height: 1.4; }
+
+.vacaciones-velo {
+  position: fixed; inset: 0; z-index: 90;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(16, 26, 44, .72);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.vacaciones-modal {
+  position: relative; width: 100%; max-width: 480px;
+  padding: 30px 26px 26px; border-radius: 26px;
+  background: var(--blanco); color: var(--azul);
+  box-shadow: 0 28px 60px -16px rgba(10, 18, 32, .5);
+  animation: vac-entrar 260ms var(--ease-out);
+}
+@keyframes vac-entrar { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+.vacaciones-modal__cerrar {
+  position: absolute; top: 14px; right: 14px;
+  width: 40px; height: 40px; border-radius: 50%; border: 0;
+  background: var(--azul-06); color: var(--azul);
+  display: grid; place-items: center; cursor: pointer;
+}
+.vacaciones-modal__cerrar:hover { background: var(--azul-08); }
+.vacaciones-modal__etiqueta {
+  display: inline-block; margin-bottom: 12px; padding: 5px 12px; border-radius: 999px;
+  background: var(--azul); color: var(--blanco);
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+}
+.vacaciones-modal h2 {
+  margin: 0 0 12px; font-size: clamp(22px, 3vw, 27px); line-height: 1.2; font-weight: 700;
+}
+.vacaciones-modal__texto { margin: 0 0 22px; font-size: 16px; color: var(--azul-70); line-height: 1.5; }
+.vacaciones-modal__acciones { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.btn-texto-vac { font-weight: 700; font-size: 15px; color: var(--azul); text-decoration: underline; text-underline-offset: 4px; }
