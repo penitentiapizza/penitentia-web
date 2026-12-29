@@ -277,6 +277,81 @@
     }
   });
 
+  /* ---------- Calculadora de precios: Costo ingredientes + adicional fijo ($5.000) ---------- */
+  let costosMap = {};
+  function buscarCosto(f) {
+    const cands = [f.receta, f.nombre, f.id].filter(Boolean).map(clave);
+    const entradas = Object.entries(costosMap);
+    for (const c of cands) { const ex = entradas.find(([r]) => clave(r) === c); if (ex) return ex[1]; }
+    for (const c of cands) { const pr = entradas.find(([r]) => clave(r).startsWith(c) || c.startsWith(clave(r))); if (pr) return pr[1]; }
+    return null;
+  }
+  function pintarCalculadora() {
+    const margen = Math.max(0, Number($("#cat-calc-margen").value) || 0);
+    const red = Boolean($("#cat-calc-redondear").checked);
+    const costoMuzza = Object.entries(costosMap).find(([r]) => clave(r) === "mozzarella")?.[1] ?? null;
+    $("#cat-calc-base").textContent = costoMuzza != null
+      ? `Base Mozzarella: ${pesos(Math.round(costoMuzza))} + ${pesos(margen)} = ${pesos(red ? Math.round((costoMuzza + margen) / 100) * 100 : Math.round(costoMuzza + margen))}`
+      : "";
+    $("#cat-calc-filas").innerHTML = filas.map(f => {
+      const c = buscarCosto(f);
+      const esPizza = f.id !== "prepizza" && c != null;
+      const calc = c != null ? (red ? Math.round((c + margen) / 100) * 100 : Math.round(c + margen)) : (f.precio || "");
+      return `<tr data-id="${esc(f.id)}">
+        <td class="col-check"><input type="checkbox" data-calc-check${esPizza ? " checked" : ""} aria-label="Incluir ${esc(f.nombre)}"></td>
+        <td><b>${esc(f.nombre)}</b>${f.id === "prepizza" ? ' <span class="tenue">(prepizza)</span>' : ""}</td>
+        <td class="num">${c != null ? pesos(Math.round(c)) : '<span class="tenue">Sin receta</span>'}</td>
+        <td class="num">${f.precio ? pesos(f.precio) : '<span class="tenue">—</span>'}</td>
+        <td class="num"><input class="cat-calc__inp" type="number" inputmode="numeric" step="100" min="1" data-calc-precio value="${calc}"></td>
+      </tr>`;
+    }).join("");
+  }
+
+  $("#cat-calcular").addEventListener("click", async e => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    try {
+      costosMap = await window.COSTOS.costosPorReceta();
+      if (!Object.keys(costosMap).length) { avisar("Primero cargá el Excel o las recetas en Costos."); return; }
+      $("#cat-calc").hidden = false;
+      pintarCalculadora();
+    } catch (err) {
+      avisar("No se pudieron leer los costos: " + err.message);
+    } finally { b.disabled = false; }
+  });
+  $("#cat-calc-cerrar").addEventListener("click", () => { $("#cat-calc").hidden = true; });
+  $("#cat-calc-margen").addEventListener("input", pintarCalculadora);
+  $("#cat-calc-redondear").addEventListener("change", pintarCalculadora);
+  $("#cat-calc-todas").addEventListener("change", e => {
+    $$("#cat-calc-filas [data-calc-check]").forEach(c => { c.checked = e.target.checked; });
+  });
+  $("#cat-calc-aplicar").addEventListener("click", async e => {
+    const btn = e.currentTarget;
+    const cambios = [];
+    $$("#cat-calc-filas tr").forEach(tr => {
+      if (!tr.querySelector("[data-calc-check]")?.checked) return;
+      const val = Math.round(Number(tr.querySelector("[data-calc-precio]")?.value));
+      if (Number.isFinite(val) && val > 0) cambios.push({ id: tr.dataset.id, precio: val });
+    });
+    if (!cambios.length) { avisar("Marcá al menos una variedad con precio válido."); return; }
+    btn.disabled = true; btn.classList.add("cargando");
+    try {
+      let n = 0;
+      for (const ch of cambios) {
+        const f = filas.find(x => x.id === ch.id);
+        if (f && f.precio !== ch.precio) {
+          Object.assign(f, await D.catalogo.actualizar(f.id, { precio: ch.precio }));
+          n++;
+        }
+      }
+      $("#cat-calc").hidden = true;
+      pintar();
+      avisar(n ? `${n} precio${n > 1 ? "s" : ""} actualizado${n > 1 ? "s" : ""} en la web.` : "Los precios ya estaban iguales.");
+    } catch (err) {
+      avisar("No se pudieron guardar los precios: " + err.message);
+    } finally { btn.disabled = false; btn.classList.remove("cargando"); }
+  });
+
   /* Trae los precios de Costos ahora (abre el libro de costos si hace falta) */
   $("#cat-traer").addEventListener("click", async e => {
     const b = e.currentTarget;
@@ -287,12 +362,12 @@
   });
 
   document.addEventListener("stock:vista", e => { if (e.detail === "catalogo") cargar(); });
-  document.addEventListener("stock:salir", () => { filas = []; cargado = false; $("#cat-lista").innerHTML = ""; });
+  document.addEventListener("stock:salir", () => { filas = []; cargado = false; $("#cat-lista").innerHTML = ""; $("#cat-calc").hidden = true; });
 
   window.CATALOGO = { sincronizar, resumen, precioAutomatico: PRECIO_DESDE_COSTOS };
   if (!PRECIO_DESDE_COSTOS) {
     $("#cat-traer").textContent = "Traer recetas nuevas de Costos";
-    $("#cat-ayuda").innerHTML = "El <b>precio</b> de cada pizza se escribe acá y es el que se ve en la web (y con el que se registra cada venta). Costos ya no lo cambia. Una receta nueva de Costos aparece acá oculta y sin precio: escribile el precio y la descripción, subí la foto y tildá <b>Mostrar en la web</b>.";
+    $("#cat-ayuda").innerHTML = "El <b>precio</b> de cada pizza se escribe acá y es el que se ve en la web (y con el que se registra cada venta). Costos ya no lo cambia. Usá <b>Calcular precios (+ $5.000)</b> para calcularlos directo desde los ingredientes de cada receta.";
   }
   if (!$("#catalogo").hidden) cargar();   // la sesión pudo abrir en Catálogo antes de que cargara este archivo
 })();

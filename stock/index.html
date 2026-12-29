@@ -823,9 +823,48 @@
             </div>
             <div class="costos-herr">
               <a class="btn-texto" href="../#catalogo" target="_blank" rel="noopener">Ver la web</a>
+              <button type="button" class="btn-texto" id="cat-calcular">Calcular precios (+ $5.000)</button>
               <button type="button" class="btn btn--azul" id="cat-traer">Traer precios de Costos</button>
             </div>
           </div>
+
+          <section class="bloque cat-calc" id="cat-calc" hidden aria-labelledby="t-cat-calc">
+            <div class="cat-calc__cab">
+              <div>
+                <h3 id="t-cat-calc">Calcular precios desde Costos</h3>
+                <p class="tenue">Fórmula: Costo ingredientes de cada receta (base Mozzarella + toppings) + adicional fijo.</p>
+              </div>
+              <button type="button" class="btn-icono" id="cat-calc-cerrar" aria-label="Cerrar calculadora"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+            <div class="cat-calc__controles">
+              <label class="campo campo--linea">
+                <span>Adicional sobre ingredientes $</span>
+                <input type="number" id="cat-calc-margen" inputmode="numeric" step="100" min="0" value="5000">
+              </label>
+              <label class="cat-calc__redondeo">
+                <input type="checkbox" id="cat-calc-redondear" checked>
+                <span>Redondear a $100</span>
+              </label>
+              <span class="cat-calc__base" id="cat-calc-base"></span>
+            </div>
+            <div class="tabla-caja">
+              <table class="tabla tabla--calc">
+                <thead>
+                  <tr>
+                    <th class="col-check"><input type="checkbox" id="cat-calc-todas" checked aria-label="Seleccionar todas"></th>
+                    <th>Variedad</th>
+                    <th class="num">Costo ingr.</th>
+                    <th class="num">Actual</th>
+                    <th class="num">Nuevo precio $</th>
+                  </tr>
+                </thead>
+                <tbody id="cat-calc-filas"></tbody>
+              </table>
+            </div>
+            <div class="cat-calc__pie">
+              <button type="button" class="btn btn--azul" id="cat-calc-aplicar">Aplicar precios en la web</button>
+            </div>
+          </section>
 
           <p class="cat-ayuda" id="cat-ayuda">
             Los precios salen de <b>Costos</b> (Precios y Rentabilidad, cuadro 2, redondeado a $100) y se actualizan solos cada vez que guardás ahí.
@@ -875,17 +914,17 @@
   </section>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="js/config.js?v=20261220"></script>
-  <script src="js/variedades.js?v=20261220"></script>
-  <script src="js/datos.js?v=20261220"></script>
-  <script src="js/etiqueta.js?v=20261220"></script>
-  <script src="js/app.js?v=20261220"></script>
-  <script src="js/venta.js?v=20261220"></script>
-  <script src="js/inicio.js?v=20261220"></script>
-  <script src="js/compras.js?v=20261220"></script>
-  <script src="js/ventas.js?v=20261220"></script>
-  <script src="js/prepizzas.js?v=20261220"></script>
-  <script src="js/catalogo.js?v=20261220"></script>
-  <script src="js/costos.js?v=20261220"></script>
+  <script src="js/config.js?v=20261229b"></script>
+  <script src="js/variedades.js?v=20261229b"></script>
+  <script src="js/datos.js?v=20261229b"></script>
+  <script src="js/etiqueta.js?v=20261229b"></script>
+  <script src="js/app.js?v=20261229b"></script>
+  <script src="js/venta.js?v=20261229b"></script>
+  <script src="js/inicio.js?v=20261229b"></script>
+  <script src="js/compras.js?v=20261229b"></script>
+  <script src="js/ventas.js?v=20261229b"></script>
+  <script src="js/prepizzas.js?v=20261229b"></script>
+  <script src="js/catalogo.js?v=20261229b"></script>
+  <script src="js/costos.js?v=20261229b"></script>
 </body>
 </html>

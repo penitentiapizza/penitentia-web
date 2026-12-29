@@ -1336,3 +1336,16 @@ body.con-previa { overflow: hidden; }
 .cliente-card__meta { display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; color: var(--azul-70); }
 .cliente-card__meta a { color: var(--azul); font-weight: 700; }
 .cliente-card__acc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+
+/* Calculadora de precios en Catálogo */
+.cat-calc { margin-bottom: 22px; padding: 20px; border-radius: var(--radio-ficha); border: 1.5px solid var(--azul-12); background: var(--blanco); }
+.cat-calc__cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.cat-calc__cab h3 { margin: 0 0 4px; font-size: 18px; }
+.cat-calc__controles { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 14px; }
+.cat-calc__redondeo { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.cat-calc__base { font-size: 13.5px; font-weight: 700; color: var(--azul); background: var(--azul-06); padding: 8px 12px; border-radius: 10px; }
+.cat-calc__inp {
+  width: 96px; min-height: 36px; padding: 0 10px; border-radius: 8px;
+  border: 1.5px solid var(--azul-12); text-align: right; font-weight: 700;
+}
+.cat-calc__pie { display: flex; justify-content: flex-end; margin-top: 14px; }
