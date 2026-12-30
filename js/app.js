@@ -836,19 +836,21 @@
     }
   }
 
-  /* El video del horno no se descarga hasta acercarse, corre solo cuando se ve y nunca con movimiento reducido */
+  /* Los videos no se descargan hasta acercarse, corren solo cuando se ven y nunca con movimiento reducido */
   function prepararVideo() {
-    var v = $(".preparacion__video video");
-    if (!v) return;
+    var videos = $$("video[data-src]");
+    if (!videos.length) return;
     if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return; // queda la foto fija
     var ahorro = navigator.connection && navigator.connection.saveData;
     if (ahorro) return; // modo ahorro de datos: solo la foto
-    function cargar() { if (!v.src) { v.src = v.getAttribute("data-src"); } }
-    function reproducir() { cargar(); var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-    if (!("IntersectionObserver" in window)) { reproducir(); return; }
-    new IntersectionObserver(function (e) {
-      if (e[0].isIntersecting) reproducir(); else if (v.src) v.pause();
-    }, { rootMargin: "300px 0px" }).observe(v);
+    videos.forEach(function (v) {
+      function cargar() { if (!v.src) { v.src = v.getAttribute("data-src"); } }
+      function reproducir() { cargar(); var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+      if (!("IntersectionObserver" in window)) { reproducir(); return; }
+      new IntersectionObserver(function (e) {
+        if (e[0].isIntersecting) reproducir(); else if (v.src) v.pause();
+      }, { rootMargin: "300px 0px" }).observe(v);
+    });
   }
 
   /* ---------- Aviso de vacaciones (30/12/2026 al 20/01/2027 inclusive) ---------- */
