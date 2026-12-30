@@ -277,17 +277,18 @@ button, input, textarea { font: inherit; color: inherit; }
 .aviso { margin-top: 32px; font-size: var(--t-chico); color: var(--azul-55); max-width: 70ch; }
 
 /* ---------- Preparación ---------- */
-.preparacion { background: var(--azul); color: var(--blanco); padding: var(--seccion) 0; }
-.preparacion__in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 7vw, 110px); align-items: center; }
-.preparacion__video { border-radius: var(--radio-foto); overflow: hidden; aspect-ratio: 1 / 1; background: var(--azul-hondo); }
-.preparacion__video video { width: 100%; height: 100%; object-fit: cover; object-position: 50% 70%; }
+.preparacion { background: var(--azul); color: var(--blanco); padding: clamp(72px, 8vw, 128px) 0; }
+.preparacion__in { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, .92fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+.preparacion__video { border-radius: var(--radio-foto); overflow: hidden; aspect-ratio: 16 / 9; background: var(--azul-hondo); }
+.preparacion__video video { width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.preparacion .seccion-titulo { margin-bottom: 28px; }
 .preparacion .seccion-titulo__bajada { color: var(--blanco-80); }
-.pasos { list-style: none; display: grid; gap: 12px; }
-.pasos li { background: var(--blanco-10); border-radius: var(--radio-foto); padding: 24px 28px; }
-.pasos h3 { font-size: var(--t-titulo); line-height: 1.15; }
-.pasos p { margin-top: 8px; color: var(--blanco-80); max-width: 52ch; }
+.pasos { list-style: none; display: grid; gap: 10px; }
+.pasos li { background: var(--blanco-10); border-radius: var(--radio-foto); padding: 20px 24px; }
+.pasos h3 { font-size: clamp(20px, 1.8vw, 24px); line-height: 1.15; }
+.pasos p { margin-top: 6px; color: var(--blanco-80); max-width: 52ch; font-size: 16px; }
 .pasos__nota {
-  margin-top: 14px; padding: 15px 20px; border-radius: var(--radio-foto);
+  margin-top: 12px; padding: 14px 18px; border-radius: var(--radio-foto);
   border: 1.5px solid rgba(255, 255, 255, .3); border-left: 4px solid var(--blanco);
   background: rgba(255, 255, 255, .08); color: var(--blanco); font-size: 15px; line-height: 1.45;
 }
