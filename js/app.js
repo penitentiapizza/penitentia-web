@@ -571,7 +571,11 @@
     }
     error.hidden = true;
 
-    var lineas = ["¡Hola Penitentia! Quiero hacer este pedido:", "", "🍕 *Detalle*"];
+    var dHoy = new Date();
+    dHoy.setMinutes(dHoy.getMinutes() - dHoy.getTimezoneOffset());
+    var isoHoy = dHoy.toISOString().slice(0, 10);
+    var esProgramado = isoHoy >= "2026-12-30" && isoHoy <= "2027-01-20";
+    var lineas = [esProgramado ? "¡Hola Penitentia! Quiero *programar este pedido* para cuando vuelvan de las vacaciones (21/01):" : "¡Hola Penitentia! Quiero hacer este pedido:", "", "🍕 *Detalle*"];
     Object.keys(pedido).forEach(function (id) {
       var p = porId(id), c = pedido[id];
       lineas.push("• " + c + " × *" + p.nombre + "* (" + pesos(p.precio) + " c/u) = *" + pesos(p.precio * c) + "*");
@@ -855,7 +859,7 @@
 
   /* ---------- Aviso de vacaciones (30/12/2026 al 20/01/2027 inclusive) ---------- */
   (function initVacaciones() {
-    var VACACIONES_ACTIVAS = false;
+    var VACACIONES_ACTIVAS = true;
     if (!VACACIONES_ACTIVAS) return;
     var d = new Date();
     d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
@@ -869,18 +873,18 @@
 
     if (banner) banner.hidden = false;
     if (enVacaciones && textoVac) {
-      textoVac.innerHTML = "En este momento estamos de vacaciones y <strong>los pedidos están pausados</strong>. Volvemos el <strong>jueves 21 de enero</strong> con nuestras pizzas de siempre.";
+      textoVac.innerHTML = "Estamos de vacaciones hasta el <strong>20 de enero</strong>. Igual podés <strong>programar tu pedido ahora</strong> y lo dejamos agendado para cuando volvamos el <strong>jueves 21 de enero</strong>.";
     }
 
     if (enVacaciones) {
       var btnWa = $(".btn--wa");
       var notaCarrito = $(".carrito__nota");
       if (btnWa) {
-        btnWa.disabled = true;
-        btnWa.textContent = "Pedidos pausados hasta el 21/01";
+        btnWa.disabled = false;
+        btnWa.lastChild.textContent = " Programar pedido por WhatsApp";
       }
       if (notaCarrito) {
-        notaCarrito.textContent = "Cerrado por vacaciones del 30 de diciembre al 20 de enero. Volvemos el jueves 21 de enero.";
+        notaCarrito.textContent = "Estamos de vacaciones del 30/12 al 20/01. Podés dejar tu pedido programado por WhatsApp para el jueves 21 de enero.";
       }
     }
 
