@@ -855,6 +855,8 @@
 
   /* ---------- Aviso de vacaciones (30/12/2026 al 20/01/2027 inclusive) ---------- */
   (function initVacaciones() {
+    var VACACIONES_ACTIVAS = false;
+    if (!VACACIONES_ACTIVAS) return;
     var d = new Date();
     d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
     var hoy = d.toISOString().slice(0, 10);
